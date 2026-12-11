@@ -7,23 +7,15 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
-
-import { auth } from './auth';
+import { Link, useRouterState } from '@tanstack/react-router';
 
 export function Navigation() {
-  const navigate = useNavigate();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
 
   const isHome = pathname === '/';
   const isLibrary = pathname.startsWith('/my-cvs');
-
-  const handleSignOut = () => {
-    auth.clear();
-    void navigate({ to: '/' });
-  };
 
   return (
     <header className="sticky top-0 z-30 h-14 border-b border-line bg-white">
@@ -66,14 +58,6 @@ export function Navigation() {
             </Link>
           </nav>
         </div>
-
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-primary transition-colors duration-150 ease-out hover:bg-primary-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-        >
-          Sign out
-        </button>
       </div>
     </header>
   );

@@ -21,7 +21,7 @@ yarn install --frozen-lockfile
 Copy-Item .env.example .env
 ```
 
-Set `PERSONAL_PASSWORD` to a private password and `AUTH_SECRET` to a separate random server secret in `api/.env`. The username defaults to `admin` and can be overridden with `PERSONAL_USERNAME`. Set `MONGODB_URI` there if your local database uses a different connection. Then, from `api`:
+`api/.env` sets `MONGODB_URI`, optional `PERSONAL_USER_ID` (defaults to `000000000000000000000001`), and `PORT` (`3101`). No login or password is required in local-only Personal Edition mode. Then, from `api`:
 
 ```powershell
 yarn build
@@ -29,12 +29,11 @@ yarn seed
 yarn start
 ```
 
-In a second terminal at the project root, run `yarn dev` and open the URL printed by Vite. Sign in with your username and password. To build the production frontend, run `yarn build` from the root. Serve the resulting `dist` directory with SPA history fallback and forward `/v1` to the API.
+In a second terminal at the project root, run `yarn dev` and open the URL printed by Vite — the Gallery opens immediately without a sign-in gate. To build the production frontend, run `yarn build` from the root. Serve the resulting `dist` directory with SPA history fallback and forward `/v1` to the API.
 
 ## Integration points
 
-- `api/src/auth.ts` defines `Authentication` and the identity contract (stable user ObjectId and manager flag). `auth.module.ts` binds the personal-password adapter, which uses the server secret and a random salt to hash the configured password with scrypt. Each CV belongs to its owner. Template administration requires a manager. The local adapter represents one personal manager account.
-- `src/auth.ts` defines the frontend session contract. The sign-in form posts credentials to `POST /v1/session`. The browser stores the returned session token in session storage and sends it with protected API calls. Sessions expire after 12 hours or when the API restarts.
+- `api/src/auth.ts` and `api/src/auth.module.ts` bind `PERSONAL_IDENTITY` (configured via `PERSONAL_USER_ID`, defaulting to `000000000000000000000001`) directly in `AuthGuard` without login/session checks so local requests work immediately on loopback while preserving the controller `Identity` contract for the Fessior community branch.
 - `api/src/storage.ts` defines `ThumbnailStorage` for upload URLs, download URLs and deletion. `storage.module.ts` binds the local filesystem adapter. Files persist in `api/.local/thumbnails` when the API starts from `api`. Signed URLs expire after five minutes and are invalidated when the API restarts. A cluster adapter can return absolute URLs; configure browser GET/PUT access on that storage origin.
 - MongoDB stores CVs in `cvs` and templates in `cv_templates`. The explicit seed command inserts six templates (including *Harvard Resume*) by stable IDs. It preserves existing documents. Technical Precision is the default for **New CV**.
 

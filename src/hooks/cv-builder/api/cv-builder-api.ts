@@ -1,6 +1,5 @@
 import axios from 'axios';
 
-import { auth } from '@/auth';
 import type {
   CvType,
   PaginatedResponse,
@@ -15,29 +14,6 @@ export const CV_BUILDER_CV_API_PREFIX = `${CV_BUILDER_API_PREFIX}/cvs`;
 export const CV_BUILDER_SHARE_API_PREFIX = `${CV_BUILDER_API_PREFIX}/shares`;
 
 const cvBuilderApi = axios.create();
-
-cvBuilderApi.interceptors.request.use(
-  (config) => {
-    const token = auth.getToken();
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
-
-cvBuilderApi.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
-      if (error.config?.headers.Authorization === 'Bearer ' + auth.getToken()) auth.clear();
-    }
-
-    return Promise.reject(error);
-  },
-);
 
 export async function getAllTemplates(
   page = 1,

@@ -8,5 +8,5 @@ export const Route = createFileRoute('/share/$token')({
 
 function SharedCvRoute() {
   const { token } = Route.useParams();
-  return <SharePreviewPage token={token} isAuthenticated />;
+  return <SharePreviewPage token={token} />;
 }

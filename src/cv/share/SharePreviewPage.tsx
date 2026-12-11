@@ -1,7 +1,7 @@
 import previewImage from '/images/cv-builder/landing-page/preview.png';
 
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowRight, CopyPlus, Link2Off, Loader2, LogIn } from 'lucide-react';
+import { ArrowRight, CopyPlus, Link2Off, Loader2 } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { toast } from 'react-toastify';
 
@@ -10,42 +10,9 @@ import { Navigation, Spinner } from '@/ui';
 
 interface SharePreviewPageProps {
   token: string;
-  isAuthenticated: boolean;
-  onRequestSignIn?: () => void;
 }
 
-function PublicHeader({ onRequestSignIn }: { onRequestSignIn?: () => void }) {
-  return (
-    <header className="sticky top-0 z-30 h-14 border-b border-line bg-white">
-      <div className="mx-auto flex h-full max-w-[1184px] items-center justify-between px-7 lg:px-12">
-        <a
-          href="/"
-          className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-        >
-          <span className="flex size-[30px] items-center justify-center rounded-md bg-primary font-mono text-[13px] font-semibold text-white">
-            CV
-          </span>
-          <span className="text-base font-semibold text-primary">
-            CV Builder
-          </span>
-        </a>
-
-        {onRequestSignIn && (
-          <button
-            type="button"
-            onClick={onRequestSignIn}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-white transition-colors duration-150 ease-out hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            <LogIn className="size-4" aria-hidden="true" />
-            <span>Sign in</span>
-          </button>
-        )}
-      </div>
-    </header>
-  );
-}
-
-function AuthenticatedShareCloneButton({
+function ShareCloneButton({
   token,
   copyTitle,
 }: {
@@ -90,11 +57,7 @@ function AuthenticatedShareCloneButton({
   );
 }
 
-export default function SharePreviewPage({
-  token,
-  isAuthenticated,
-  onRequestSignIn,
-}: SharePreviewPageProps) {
+export default function SharePreviewPage({ token }: SharePreviewPageProps) {
   const copyTitleId = useId();
   const { data: preview, isPending, isError } = useSharePreview(token);
   const [copyTitle, setCopyTitle] = useState('');
@@ -116,11 +79,7 @@ export default function SharePreviewPage({
 
   return (
     <div className="min-h-screen bg-ground bg-grid-paper">
-      {isAuthenticated ? (
-        <Navigation />
-      ) : (
-        <PublicHeader onRequestSignIn={onRequestSignIn} />
-      )}
+      <Navigation />
 
       <main className="mx-auto max-w-[920px] px-6 py-12 lg:py-16">
         {isPending ? (
@@ -142,24 +101,13 @@ export default function SharePreviewPage({
               This share link may have been revoked by the owner or the CV is no longer available.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-              {isAuthenticated ? (
-                <a
-                  href="/my-cvs"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-white transition-colors duration-150 ease-out hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                >
-                  <span>Go to My CVs</span>
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onRequestSignIn}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-white transition-colors duration-150 ease-out hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                >
-                  <LogIn className="size-4" aria-hidden="true" />
-                  <span>Sign in</span>
-                </button>
-              )}
+              <a
+                href="/my-cvs"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-white transition-colors duration-150 ease-out hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              >
+                <span>Go to My CVs</span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </a>
             </div>
           </div>
         ) : (
@@ -214,39 +162,23 @@ export default function SharePreviewPage({
               </div>
 
               <div className="space-y-3 border-t border-line pt-5">
-                {isAuthenticated ? (
-                  <>
-                    <div className="flex flex-col">
-                      <label
-                        htmlFor={copyTitleId}
-                        className="text-[13px] font-semibold text-tertiary"
-                      >
-                        Title for your copy
-                      </label>
-                      <input
-                        id={copyTitleId}
-                        type="text"
-                        maxLength={120}
-                        value={copyTitle}
-                        onChange={(event) => setCopyTitle(event.target.value)}
-                        className="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm text-default-text placeholder:text-placeholder transition-colors duration-150 ease-out hover:border-primary-light focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-lighter/45"
-                      />
-                    </div>
-                    <AuthenticatedShareCloneButton
-                      token={token}
-                      copyTitle={copyTitle}
-                    />
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={onRequestSignIn}
-                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-white transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-darken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:w-auto"
+                <div className="flex flex-col">
+                  <label
+                    htmlFor={copyTitleId}
+                    className="text-[13px] font-semibold text-tertiary"
                   >
-                    <LogIn className="size-4" aria-hidden="true" />
-                    <span>Sign in to clone</span>
-                  </button>
-                )}
+                    Title for your copy
+                  </label>
+                  <input
+                    id={copyTitleId}
+                    type="text"
+                    maxLength={120}
+                    value={copyTitle}
+                    onChange={(event) => setCopyTitle(event.target.value)}
+                    className="mt-1.5 h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm text-default-text placeholder:text-placeholder transition-colors duration-150 ease-out hover:border-primary-light focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-lighter/45"
+                  />
+                </div>
+                <ShareCloneButton token={token} copyTitle={copyTitle} />
               </div>
             </div>
           </div>
