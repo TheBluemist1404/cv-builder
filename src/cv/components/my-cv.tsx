@@ -1,7 +1,14 @@
 import previewImage from '/images/cv-builder/landing-page/preview.png';
 
 import { Link } from '@tanstack/react-router';
-import { EllipsisVertical, FileDown, Loader2, Pencil, Trash2 } from 'lucide-react';
+import {
+  CopyPlus,
+  EllipsisVertical,
+  FileDown,
+  Loader2,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 
 import { ConfirmDialog } from '@/ui';
@@ -16,6 +23,7 @@ interface MyCVProps {
   description?: string;
   updatedAt?: string;
   handleDownloadCv: () => Promise<void> | void;
+  handleDuplicateCv: () => Promise<void> | void;
   handleDeleteCv: () => Promise<void> | void;
   handleUpdateDetails: (values: {
     title: string;
@@ -28,6 +36,7 @@ interface MoreProps {
   cvTitle: string;
   description: string;
   handleDownloadCv: () => Promise<void> | void;
+  handleDuplicateCv: () => Promise<void> | void;
   handleDeleteCv: () => Promise<void> | void;
   handleUpdateDetails: (values: {
     title: string;
@@ -66,11 +75,13 @@ function More({
   cvTitle,
   description,
   handleDownloadCv,
+  handleDuplicateCv,
   handleDeleteCv,
   handleUpdateDetails,
 }: MoreProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isDuplicating, setIsDuplicating] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [isSavingDetails, setIsSavingDetails] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -110,6 +121,19 @@ function More({
       setIsOpen(false);
     } finally {
       setIsDownloading(false);
+    }
+  }
+
+  async function handleDuplicateClick(event: ReactMouseEvent) {
+    event.stopPropagation();
+    setIsDuplicating(true);
+    try {
+      await handleDuplicateCv();
+      setIsOpen(false);
+    } catch {
+      // Caller handles error toast
+    } finally {
+      setIsDuplicating(false);
     }
   }
 
@@ -183,6 +207,21 @@ function More({
           <button
             type="button"
             role="menuitem"
+            disabled={isDuplicating}
+            onClick={handleDuplicateClick}
+            className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-default-text transition-colors duration-150 ease-out hover:bg-primary-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isDuplicating ? (
+              <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
+            ) : (
+              <CopyPlus className="size-4 text-primary-light" aria-hidden="true" />
+            )}
+            <span>{isDuplicating ? 'Duplicating…' : 'Duplicate'}</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
             disabled={isDownloading}
             onClick={handleDownloadClick}
             className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-default-text transition-colors duration-150 ease-out hover:bg-primary-white disabled:cursor-not-allowed disabled:opacity-60"
@@ -239,6 +278,7 @@ export default function MyCV({
   description,
   updatedAt,
   handleDownloadCv,
+  handleDuplicateCv,
   handleDeleteCv,
   handleUpdateDetails,
 }: MyCVProps) {
@@ -305,6 +345,7 @@ export default function MyCV({
           cvTitle={displayTitle}
           description={description ?? ''}
           handleDownloadCv={handleDownloadCv}
+          handleDuplicateCv={handleDuplicateCv}
           handleDeleteCv={handleDeleteCv}
           handleUpdateDetails={handleUpdateDetails}
         />

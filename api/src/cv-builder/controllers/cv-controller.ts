@@ -32,6 +32,7 @@ export class CvController {
       user.userId,
       query.page,
       query.pageSize,
+      query.q,
     );
 
     return {
@@ -159,6 +160,17 @@ export class CvController {
     @User() user: Identity,
   ): Promise<void> {
     await this.cvService.revokeShareLink(cvId, user.userId);
+  }
+
+  @Post(':id/duplicate')
+  async duplicateCvById(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<CVResponseDto> {
+    const duplicatedCv = await this.cvService.duplicateCvById(cvId, user.userId);
+    return plainToInstance(CVResponseDto, duplicatedCv, {
+      excludeExtraneousValues: true,
+    });
   }
 
   @Patch(':id')

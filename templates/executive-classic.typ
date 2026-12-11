@@ -1,8 +1,8 @@
-#set page(paper: "a4", margin: (x: 0.72in, y: 0.65in));
-#set text(font: "New Computer Modern", size: 10pt, fill: rgb("#202020"));
+#set page(paper: "a4", margin: {{#if style}}{{#if style.marginX}}(x: {{style.marginX}}, y: {{style.marginY}}){{else}}(x: 0.72in, y: 0.65in){{/if}}{{else}}(x: 0.72in, y: 0.65in){{/if}});
+#set text(font: "{{#if style}}{{#if style.fontFamily}}{{style.fontFamily}}{{else}}New Computer Modern{{/if}}{{else}}New Computer Modern{{/if}}", size: 10pt, fill: rgb("#202020"));
 #set par(justify: true, leading: 0.62em);
 
-#let navy = rgb("#1e3557");
+#let navy = rgb("{{#if style}}{{#if style.accentColor}}{{style.accentColor}}{{else}}#1e3557{{/if}}{{else}}#1e3557{{/if}}");
 #let gold = rgb("#9a6b22");
 #let muted = rgb("#5f6368");
 

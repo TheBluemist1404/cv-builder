@@ -1,8 +1,8 @@
-#set page(paper: "a4", margin: (x: 0.62in, y: 0.55in));
-#set text(font: "New Computer Modern", size: 9.5pt, fill: rgb("#172033"));
+#set page(paper: "a4", margin: {{#if style}}{{#if style.marginX}}(x: {{style.marginX}}, y: {{style.marginY}}){{else}}(x: 0.62in, y: 0.55in){{/if}}{{else}}(x: 0.62in, y: 0.55in){{/if}});
+#set text(font: "{{#if style}}{{#if style.fontFamily}}{{style.fontFamily}}{{else}}New Computer Modern{{/if}}{{else}}New Computer Modern{{/if}}", size: 9.5pt, fill: rgb("#172033"));
 #set par(justify: true, leading: 0.55em);
 
-#let accent = rgb("#0f766e");
+#let accent = rgb("{{#if style}}{{#if style.accentColor}}{{style.accentColor}}{{else}}#0f766e{{/if}}{{else}}#0f766e{{/if}}");
 #let muted = rgb("#526071");
 
 // Header

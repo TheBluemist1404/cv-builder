@@ -6,14 +6,81 @@ import formatDate from './format-date';
 import { richTextToTypst } from './rich-text';
 import { escapeTypstText } from './typst-escape';
 
+export type CvStyleInput = {
+  accentColor?: string;
+  fontFamily?: string;
+  pageMargin?: string;
+};
+
+export type SafeTypstStyle = {
+  accentColor: string;
+  fontFamily: string;
+  marginX: string;
+  marginY: string;
+};
+
+const ALLOWED_ACCENT_COLORS = new Set([
+  '#0B2878',
+  '#3454D1',
+  '#0F766E',
+  '#6F1D2B',
+  '#C2415D',
+  '#9A6B22',
+  '#334155',
+]);
+
+const ALLOWED_FONTS = new Set([
+  'New Computer Modern',
+  'Libertinus Serif',
+  'DejaVu Sans Mono',
+]);
+
+const MARGIN_PRESETS = new Map<string, { marginX: string; marginY: string }>([
+  ['compact', { marginX: '0.48in', marginY: '0.45in' }],
+  ['spacious', { marginX: '0.78in', marginY: '0.72in' }],
+]);
+
+/**
+ * Validates and resolves CV style options against strict Typst allowlists
+ * so untrusted values cannot inject raw Typst syntax.
+ */
+export function resolveSafeTypstStyle(style?: CvStyleInput): SafeTypstStyle {
+  const normalizedAccent =
+    typeof style?.accentColor === 'string'
+      ? style.accentColor.trim().toUpperCase()
+      : '';
+  const accentColor = ALLOWED_ACCENT_COLORS.has(normalizedAccent)
+    ? normalizedAccent
+    : '';
+
+  const normalizedFont =
+    typeof style?.fontFamily === 'string' ? style.fontFamily.trim() : '';
+  const fontFamily = ALLOWED_FONTS.has(normalizedFont) ? normalizedFont : '';
+
+  const normalizedMargin =
+    typeof style?.pageMargin === 'string' ? style.pageMargin.trim() : '';
+  const margin = MARGIN_PRESETS.get(normalizedMargin) ?? {
+    marginX: '',
+    marginY: '',
+  };
+
+  return {
+    accentColor,
+    fontFamily,
+    marginX: margin.marginX,
+    marginY: margin.marginY,
+  };
+}
+
 interface FillCvTemplateProps {
-  cv: Partial<CvType>;
+  cv: Partial<CvType> & { style?: CvStyleInput };
   template: string;
   hasPhoto?: boolean;
 }
 
 type TypstTemplateSchema = {
   hasPhoto: boolean;
+  style: SafeTypstStyle;
   personalDetails: {
     jobTitle: string;
     firstName: string;
@@ -80,11 +147,12 @@ function formatEndDate(
  * Converts CvType into a Typst-escaped Handlebars view model.
  */
 export function transformCvToTypstSchema(
-  cv: Partial<CvType>,
+  cv: Partial<CvType> & { style?: CvStyleInput },
   options?: { hasPhoto?: boolean },
 ): TypstTemplateSchema {
   return {
     hasPhoto: Boolean(options?.hasPhoto),
+    style: resolveSafeTypstStyle(cv.style),
     personalDetails: {
       jobTitle: escapeTypstText(cv.personalDetails?.jobTitle),
       firstName: escapeTypstText(cv.personalDetails?.firstName),

@@ -1,8 +1,8 @@
-#set page(paper: "a4", margin: (x: 0.7in, y: 0.62in));
-#set text(font: "New Computer Modern", size: 9.7pt, fill: black);
+#set page(paper: "a4", margin: {{#if style}}{{#if style.marginX}}(x: {{style.marginX}}, y: {{style.marginY}}){{else}}(x: 0.7in, y: 0.62in){{/if}}{{else}}(x: 0.7in, y: 0.62in){{/if}});
+#set text(font: "{{#if style}}{{#if style.fontFamily}}{{style.fontFamily}}{{else}}New Computer Modern{{/if}}{{else}}New Computer Modern{{/if}}", size: 9.7pt, fill: black);
 #set par(justify: true, leading: 0.58em);
 
-#let burgundy = rgb("#6f1d2b");
+#let burgundy = rgb("{{#if style}}{{#if style.accentColor}}{{style.accentColor}}{{else}}#6f1d2b{{/if}}{{else}}#6f1d2b{{/if}}");
 #let muted = rgb("#555555");
 
 // Traditional academic heading

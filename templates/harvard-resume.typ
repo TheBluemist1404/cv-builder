@@ -1,6 +1,8 @@
-#set page(paper: "a4", margin: (x: 0.6in, y: 0.6in));
-#set text(font: "New Computer Modern", size: 10pt);
+#set page(paper: "a4", margin: {{#if style}}{{#if style.marginX}}(x: {{style.marginX}}, y: {{style.marginY}}){{else}}(x: 0.6in, y: 0.6in){{/if}}{{else}}(x: 0.6in, y: 0.6in){{/if}});
+#set text(font: "{{#if style}}{{#if style.fontFamily}}{{style.fontFamily}}{{else}}New Computer Modern{{/if}}{{else}}New Computer Modern{{/if}}", size: 10pt);
 #set par(justify: true);
+
+#let accent = {{#if style}}{{#if style.accentColor}}rgb("{{style.accentColor}}"){{else}}black{{/if}}{{else}}black{{/if}};
 
 #show link: underline
 
@@ -27,8 +29,8 @@
 {{!-- ================= Profile Summary ================= --}}
 {{#if professionalSummary.summary}}
 // Profile Summary Section
-#text(size: 14pt, weight: "bold")[Profile Summary];
-#line(length: 100%, stroke: 0.5pt);
+#text(size: 14pt, weight: "bold", fill: accent)[Profile Summary];
+#line(length: 100%, stroke: (paint: accent, thickness: 0.5pt));
 
 #v(0.5em);
 
@@ -41,8 +43,8 @@
 {{#each workExperience}}
 {{#if @first}}
 // Work Experience Section
-#text(size: 14pt, weight: "bold")[Work Experience];
-#line(length: 100%, stroke: 0.5pt);
+#text(size: 14pt, weight: "bold", fill: accent)[Work Experience];
+#line(length: 100%, stroke: (paint: accent, thickness: 0.5pt));
 
 #v(0.5em);
 {{/if}}
@@ -61,8 +63,8 @@
 {{#each skills}}
 {{#if @first}}
 // Skills Section
-#text(size: 14pt, weight: "bold")[Skills];
-#line(length: 100%, stroke: 0.5pt);
+#text(size: 14pt, weight: "bold", fill: accent)[Skills];
+#line(length: 100%, stroke: (paint: accent, thickness: 0.5pt));
 
 #v(0.5em);
 {{/if}}
@@ -78,8 +80,8 @@
 {{#each education}}
 {{#if @first}}
 // Education Section
-#text(size: 14pt, weight: "bold")[Education];
-#line(length: 100%, stroke: 0.5pt);
+#text(size: 14pt, weight: "bold", fill: accent)[Education];
+#line(length: 100%, stroke: (paint: accent, thickness: 0.5pt));
 
 #v(0.5em);
 {{/if}}
@@ -98,8 +100,8 @@
 {{#each projects}}
 {{#if @first}}
 // Projects Section
-#text(size: 14pt, weight: "bold")[Projects];
-#line(length: 100%, stroke: 0.5pt);
+#text(size: 14pt, weight: "bold", fill: accent)[Projects];
+#line(length: 100%, stroke: (paint: accent, thickness: 0.5pt));
 
 #v(0.5em);
 {{/if}}
@@ -116,8 +118,8 @@
 {{!-- ================= Custom Sections ================= --}}
 {{#each customSections}}
 {{#if sectionTitle}}
-#text(size: 14pt, weight: "bold")[{{sectionTitle}}];
-#line(length: 100%, stroke: 0.5pt);
+#text(size: 14pt, weight: "bold", fill: accent)[{{sectionTitle}}];
+#line(length: 100%, stroke: (paint: accent, thickness: 0.5pt));
 
 #v(0.5em);
 {{/if}}

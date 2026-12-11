@@ -113,6 +113,18 @@ export class CustomSection {
   sectionContent: string;
 }
 
+@Schema({ _id: false })
+export class CvStyle {
+  @Prop()
+  accentColor?: string;
+
+  @Prop()
+  fontFamily?: string;
+
+  @Prop()
+  pageMargin?: string;
+}
+
 // Main CV Schema
 @Schema({ timestamps: true })
 export class CV {
@@ -172,6 +184,9 @@ export class CV {
 
   @Prop({ type: [CustomSection], default: [] })
   customSections: CustomSection[];
+
+  @Prop({ type: CvStyle, required: false })
+  style?: CvStyle;
 
   @Prop({ type: Date, required: false })
   deletedAt?: Date;

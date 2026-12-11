@@ -40,10 +40,23 @@ cvBuilderApi.interceptors.response.use(
   },
 );
 
-export async function getAllTemplates(page = 1, pageSize = 20) {
+export async function getAllTemplates(
+  page = 1,
+  pageSize = 20,
+  options?: { q?: string; tag?: string },
+) {
+  const q = options?.q?.trim();
+  const tag = options?.tag;
   const response = await cvBuilderApi.get<PaginatedResponse<TemplateType>>(
     CV_BUILDER_TEMPLATE_API_PREFIX,
-    { params: { page, pageSize } },
+    {
+      params: {
+        page,
+        pageSize,
+        ...(q ? { q } : {}),
+        ...(tag && tag !== 'all-templates' ? { tag } : {}),
+      },
+    },
   );
   return response.data;
 }
@@ -83,10 +96,24 @@ export async function getCvTemplatesThumbnail(templateId: string) {
   return resolveApiUrl(response.data.downloadUrl);
 }
 
-export async function getMyCvs(page = 1, pageSize = 12) {
+export async function getMyCvs(page = 1, pageSize = 12, q?: string) {
+  const trimmedQ = q?.trim();
   const response = await cvBuilderApi.get<PaginatedResponse<CvType>>(
     `${CV_BUILDER_CV_API_PREFIX}/me`,
-    { params: { page, pageSize } },
+    {
+      params: {
+        page,
+        pageSize,
+        ...(trimmedQ ? { q: trimmedQ } : {}),
+      },
+    },
+  );
+  return response.data;
+}
+
+export async function duplicateCv(cvId: string) {
+  const response = await cvBuilderApi.post<CvType>(
+    `${CV_BUILDER_CV_API_PREFIX}/${cvId}/duplicate`,
   );
   return response.data;
 }

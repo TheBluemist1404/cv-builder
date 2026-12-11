@@ -30,6 +30,7 @@ import {
 } from '../cv-editor-state';
 import { useCvEditorStore } from '../cv-editor-store';
 import EditorHeader from './editor-header';
+import EditorStylePanel from './editor-style-panel';
 import EditorTemplate from './editor-template';
 import TypstRenderer from './typst-renderer';
 
@@ -90,7 +91,9 @@ export default function Editor() {
   );
   const { mutateAsync: updateCvAsync } = useUpdateCv();
 
-  const [isInfoFillingMode, setIsInfoFillingMode] = useState<boolean>(true);
+  const [editorTab, setEditorTab] = useState<'fill' | 'template' | 'style'>(
+    'fill',
+  );
   const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit');
   const [pdfUrl, setPdfUrl] = useState<string>('');
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
@@ -296,7 +299,7 @@ export default function Editor() {
 
   useEffect(() => {
     const root = editPaneRef.current;
-    if (!root || !isInfoFillingMode || !isHydrated) return;
+    if (!root || editorTab !== 'fill' || !isHydrated) return;
 
     const sectionIds = railSections.map((section) => section.id);
     const elements = sectionIds
@@ -336,7 +339,7 @@ export default function Editor() {
     return () => {
       observer.disconnect();
     };
-  }, [isHydrated, isInfoFillingMode, railSections]);
+  }, [editorTab, isHydrated, railSections]);
 
   function handleSelectTemplate(nextTemplate: TemplateType) {
     const prevId = activeTemplateId;
@@ -440,16 +443,19 @@ export default function Editor() {
             <SegmentedControl
               variant="muted"
               ariaLabel="Editor mode"
-              value={isInfoFillingMode ? 'fill' : 'template'}
-              onChange={(mode) => setIsInfoFillingMode(mode === 'fill')}
+              value={editorTab}
+              onChange={(mode) =>
+                setEditorTab(mode as 'fill' | 'template' | 'style')
+              }
               options={[
                 { id: 'fill', label: 'Fill content' },
                 { id: 'template', label: 'Choose template' },
+                { id: 'style', label: 'Style' },
               ]}
             />
           </div>
 
-          {isInfoFillingMode ? (
+          {editorTab === 'fill' ? (
             <div className="grid grid-cols-1 lg:grid-cols-[176px_minmax(0,1fr)]">
               <aside
                 aria-label="CV sections"
@@ -542,7 +548,7 @@ export default function Editor() {
                 />
               </div>
             </div>
-          ) : (
+          ) : editorTab === 'template' ? (
             <div className="px-6 pt-5 pb-10">
               <p className="font-mono text-xs text-tertiary">
                 Switch layout without losing any of your CV content.
@@ -622,6 +628,11 @@ export default function Editor() {
                 </>
               )}
             </div>
+          ) : (
+            <EditorStylePanel
+              style={cv?.style}
+              onChange={(nextStyle) => updateCvField('style', nextStyle)}
+            />
           )}
         </div>
 

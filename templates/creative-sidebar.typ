@@ -1,9 +1,9 @@
-#set page(paper: "a4", margin: (x: 0.52in, y: 0.52in));
-#set text(font: "New Computer Modern", size: 9.3pt, fill: rgb("#292524"));
+#set page(paper: "a4", margin: {{#if style}}{{#if style.marginX}}(x: {{style.marginX}}, y: {{style.marginY}}){{else}}(x: 0.52in, y: 0.52in){{/if}}{{else}}(x: 0.52in, y: 0.52in){{/if}});
+#set text(font: "{{#if style}}{{#if style.fontFamily}}{{style.fontFamily}}{{else}}New Computer Modern{{/if}}{{else}}New Computer Modern{{/if}}", size: 9.3pt, fill: rgb("#292524"));
 #set par(justify: true, leading: 0.55em);
 
 #let ink = rgb("#292524");
-#let coral = rgb("#c2415d");
+#let coral = rgb("{{#if style}}{{#if style.accentColor}}{{style.accentColor}}{{else}}#c2415d{{/if}}{{else}}#c2415d{{/if}}");
 #let blush = rgb("#fff1f2");
 #let muted = rgb("#78716c");
 

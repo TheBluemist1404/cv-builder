@@ -22,9 +22,59 @@ function formatEndDate(startDate, endDate) {
   return formatDate(startDate) ? 'Current' : '';
 }
 
+const ALLOWED_ACCENT_COLORS = new Set([
+  '#0B2878',
+  '#3454D1',
+  '#0F766E',
+  '#6F1D2B',
+  '#C2415D',
+  '#9A6B22',
+  '#334155',
+]);
+
+const ALLOWED_FONTS = new Set([
+  'New Computer Modern',
+  'Libertinus Serif',
+  'DejaVu Sans Mono',
+]);
+
+const MARGIN_PRESETS = new Map([
+  ['compact', { marginX: '0.48in', marginY: '0.45in' }],
+  ['spacious', { marginX: '0.78in', marginY: '0.72in' }],
+]);
+
+function resolveSafeTypstStyle(style) {
+  const normalizedAccent =
+    typeof style?.accentColor === 'string'
+      ? style.accentColor.trim().toUpperCase()
+      : '';
+  const accentColor = ALLOWED_ACCENT_COLORS.has(normalizedAccent)
+    ? normalizedAccent
+    : '';
+
+  const normalizedFont =
+    typeof style?.fontFamily === 'string' ? style.fontFamily.trim() : '';
+  const fontFamily = ALLOWED_FONTS.has(normalizedFont) ? normalizedFont : '';
+
+  const normalizedMargin =
+    typeof style?.pageMargin === 'string' ? style.pageMargin.trim() : '';
+  const margin = MARGIN_PRESETS.get(normalizedMargin) ?? {
+    marginX: '',
+    marginY: '',
+  };
+
+  return {
+    accentColor,
+    fontFamily,
+    marginX: margin.marginX,
+    marginY: margin.marginY,
+  };
+}
+
 function transformFixtureToTypstSchema(cv) {
   return {
     hasPhoto: Boolean(cv.hasPhoto),
+    style: resolveSafeTypstStyle(cv.style),
     personalDetails: {
       jobTitle: escapeTypstText(cv.personalDetails?.jobTitle),
       firstName: escapeTypstText(cv.personalDetails?.firstName),
@@ -293,6 +343,17 @@ const fixtures = [
   ['adversarial', adversarialData],
   ['partialContact', partialContactData],
   ['withPhoto', { ...fullData, hasPhoto: true }],
+  [
+    'customStyle',
+    {
+      ...fullData,
+      style: {
+        accentColor: '#0B2878',
+        fontFamily: 'Libertinus Serif',
+        pageMargin: 'compact',
+      },
+    },
+  ],
 ];
 
 await init();

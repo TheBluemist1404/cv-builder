@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 
 import {
   CustomSectionInputDto,
+  CvStyleInputDto,
   EducationInputDto,
   PersonalDetailsInputDto,
   ProfessionalSummaryInputDto,
@@ -25,6 +26,7 @@ export interface CreateCvInput {
   skills?: SkillInputDto[];
   projects?: ProjectInputDto[];
   customSections?: CustomSectionInputDto[];
+  style?: CvStyleInputDto;
 }
 
 export interface UpdateCvInput extends Partial<Omit<CreateCvInput, 'userId'>> {}

@@ -59,6 +59,14 @@ export type CustomSectionType = {
   sectionContent: string;
 };
 
+export type CvPageMargin = 'compact' | 'normal' | 'spacious';
+
+export type CvStyleType = {
+  accentColor?: string;
+  fontFamily?: string;
+  pageMargin?: CvPageMargin | '';
+};
+
 export type CvType = {
   id: string;
   templateId: string;
@@ -68,6 +76,7 @@ export type CvType = {
   photoKey?: string;
   shareToken?: string;
   sharedAt?: string;
+  style?: CvStyleType;
   createdAt?: string;
   updatedAt?: string;
   personalDetails: PersonalDetailsType;
@@ -96,6 +105,7 @@ export type PaginatedResponse<T> = {
   total: number;
   page: number;
   pageSize: number;
+  tagCounts?: Record<string, number>;
 };
 
 export type ShareLinkResponse = {

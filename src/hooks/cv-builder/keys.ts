@@ -1,16 +1,33 @@
 export const cvBuilderKeys = {
   all: ['cv-builder'] as const,
-  allTemplates: (page?: number, pageSize?: number) =>
+  allTemplates: (page?: number, pageSize?: number, q?: string, tag?: string) =>
     page !== undefined && pageSize !== undefined
-      ? ([...cvBuilderKeys.all, 'templates', { page, pageSize }] as const)
+      ? ([
+          ...cvBuilderKeys.all,
+          'templates',
+          {
+            page,
+            pageSize,
+            ...(q?.trim() ? { q: q.trim() } : {}),
+            ...(tag && tag !== 'all-templates' ? { tag } : {}),
+          },
+        ] as const)
       : ([...cvBuilderKeys.all, 'templates'] as const),
   savedTemplates: (page?: number, pageSize?: number) =>
     page !== undefined && pageSize !== undefined
       ? ([...cvBuilderKeys.all, 'saved-templates', { page, pageSize }] as const)
       : ([...cvBuilderKeys.all, 'saved-templates'] as const),
-  myCvs: (page?: number, pageSize?: number) =>
+  myCvs: (page?: number, pageSize?: number, q?: string) =>
     page !== undefined && pageSize !== undefined
-      ? ([...cvBuilderKeys.all, 'my-cvs', { page, pageSize }] as const)
+      ? ([
+          ...cvBuilderKeys.all,
+          'my-cvs',
+          {
+            page,
+            pageSize,
+            ...(q?.trim() ? { q: q.trim() } : {}),
+          },
+        ] as const)
       : ([...cvBuilderKeys.all, 'my-cvs'] as const),
   cv: (cvId: string) => [...cvBuilderKeys.all, 'cv', cvId] as const,
   template: (templateId: string) =>

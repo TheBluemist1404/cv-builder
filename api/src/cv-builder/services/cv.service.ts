@@ -9,6 +9,7 @@ import { ThumbnailContentType, type PaginatedResponseDto } from '../dtos';
 import { CreateCvInput, ThumbnailDownloadUrl, ThumbnailUploadUrl, UpdateCvInput } from '../interfaces';
 import { CvDocument } from '../schemas/cv.schema';
 import { CVTemplateDocument } from '../schemas/cv-template.schema';
+import { escapeRegExp } from './cv-template.service';
 
 const PRESIGNED_URL_EXPIRATION_SECONDS = 300;
 
@@ -59,6 +60,34 @@ function clonePlainObject<T>(value: T | undefined, fallback: Record<string, unkn
   return rest;
 }
 
+function cloneCvContents(source: CvDocument): Record<string, unknown> {
+  const cloned: Record<string, unknown> = {
+    description: source.description ?? '',
+    personalDetails: clonePlainObject(source.personalDetails, {
+      jobTitle: '',
+      firstName: '',
+      lastName: '',
+      email: '',
+      phoneNumber: '',
+    }),
+    professionalSummary: clonePlainObject(source.professionalSummary, {
+      summary: '',
+    }),
+    education: cloneSectionSubdocs(source.education),
+    workExperience: cloneSectionSubdocs(source.workExperience),
+    socialLinks: cloneSectionSubdocs(source.socialLinks),
+    skills: cloneSectionSubdocs(source.skills),
+    projects: cloneSectionSubdocs(source.projects),
+    customSections: cloneSectionSubdocs(source.customSections),
+  };
+
+  if (source.style && typeof source.style === 'object') {
+    cloned.style = clonePlainObject(source.style, {});
+  }
+
+  return cloned;
+}
+
 @Injectable()
 export class CvService {
   constructor(
@@ -102,9 +131,19 @@ export class CvService {
     userId: Types.ObjectId,
     page: number,
     pageSize: number,
+    q?: string,
   ): Promise<PaginatedResponseDto<CvDocument>> {
     const skip = (page - 1) * pageSize;
-    const filter = { userId, deletedAt: { $exists: false } };
+    const filter: Record<string, unknown> = { userId, deletedAt: { $exists: false } };
+    const trimmedQ = q?.trim();
+    if (trimmedQ) {
+      const regex = new RegExp(escapeRegExp(trimmedQ), 'i');
+      filter.$or = [
+        { title: regex },
+        { description: regex },
+        { 'personalDetails.jobTitle': regex },
+      ];
+    }
     const [items, total] = await Promise.all([
       this.cvModel
         .find(filter)
@@ -333,6 +372,32 @@ export class CvService {
     };
   }
 
+  private async createClonedCv(
+    source: CvDocument,
+    targetUserId: Types.ObjectId,
+    titleOverride?: string,
+  ): Promise<CvDocument> {
+    const templateObjectId = await this.resolveTemplateObjectId(source.templateId);
+    const clonedTitle =
+      titleOverride?.trim() ||
+      (source.title?.trim() ? `Copy of ${source.title.trim()}` : 'Copy of Untitled CV');
+
+    return this.cvModel.create({
+      userId: targetUserId,
+      templateId: templateObjectId,
+      title: clonedTitle,
+      ...cloneCvContents(source),
+    });
+  }
+
+  async duplicateCvById(
+    cvId: Types.ObjectId,
+    userId: Types.ObjectId,
+  ): Promise<CvDocument> {
+    const source = await this.getCvById(cvId, userId);
+    return this.createClonedCv(source, userId);
+  }
+
   async cloneSharedCv(
     token: string,
     targetUserId: Types.ObjectId,
@@ -350,33 +415,7 @@ export class CvService {
       throw new NotFoundException('Shared CV not found or link has been revoked.');
     }
 
-    const templateObjectId = await this.resolveTemplateObjectId(source.templateId);
-    const clonedTitle =
-      titleOverride?.trim() ||
-      (source.title?.trim() ? `Copy of ${source.title.trim()}` : 'Copy of Untitled CV');
-
-    return this.cvModel.create({
-      userId: targetUserId,
-      templateId: templateObjectId,
-      title: clonedTitle,
-      description: source.description ?? '',
-      personalDetails: clonePlainObject(source.personalDetails, {
-        jobTitle: '',
-        firstName: '',
-        lastName: '',
-        email: '',
-        phoneNumber: '',
-      }),
-      professionalSummary: clonePlainObject(source.professionalSummary, {
-        summary: '',
-      }),
-      education: cloneSectionSubdocs(source.education),
-      workExperience: cloneSectionSubdocs(source.workExperience),
-      socialLinks: cloneSectionSubdocs(source.socialLinks),
-      skills: cloneSectionSubdocs(source.skills),
-      projects: cloneSectionSubdocs(source.projects),
-      customSections: cloneSectionSubdocs(source.customSections),
-    });
+    return this.createClonedCv(source, targetUserId, titleOverride);
   }
 
   async deleteCvById(cvId: Types.ObjectId, userId: Types.ObjectId): Promise<void> {

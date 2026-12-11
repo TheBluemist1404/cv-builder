@@ -9,6 +9,16 @@ import { CreateCVTemplateInput, ThumbnailDownloadUrl, ThumbnailUploadUrl, Update
 import { CVTemplateDocument } from '../schemas/cv-template.schema';
 
 const PRESIGNED_URL_EXPIRATION_SECONDS = 300;
+const CATALOG_TAGS = ['modern', 'simple', 'ats', 'creative'] as const;
+
+export function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+interface TemplateTagFacetRow {
+  all?: Array<{ count?: number }>;
+  byTag?: Array<{ _id: string; count: number }>;
+}
 
 @Injectable()
 export class CvTemplateService {
@@ -18,13 +28,71 @@ export class CvTemplateService {
     @Inject(THUMBNAIL_STORAGE) private readonly storage: ThumbnailStorage,
   ) {}
 
+  private async computeTagCounts(
+    baseFilter: Record<string, unknown>,
+  ): Promise<Record<string, number> | undefined> {
+    if (typeof this.cvTemplateModel.aggregate !== 'function') {
+      return undefined;
+    }
+
+    const aggregation = this.cvTemplateModel.aggregate<TemplateTagFacetRow>([
+      { $match: baseFilter },
+      {
+        $facet: {
+          all: [{ $count: 'count' }],
+          byTag: [
+            { $unwind: '$tags' },
+            { $match: { tags: { $in: [...CATALOG_TAGS] } } },
+            { $group: { _id: '$tags', count: { $sum: 1 } } },
+          ],
+        },
+      },
+    ]);
+
+    const rows =
+      aggregation && typeof (aggregation as { exec?: unknown }).exec === 'function'
+        ? await (aggregation as { exec: () => Promise<TemplateTagFacetRow[]> }).exec()
+        : await aggregation;
+
+    const facet = rows?.[0];
+    const counts: Record<string, number> = {
+      all: facet?.all?.[0]?.count ?? 0,
+      modern: 0,
+      simple: 0,
+      ats: 0,
+      creative: 0,
+    };
+
+    for (const entry of facet?.byTag ?? []) {
+      if (entry._id in counts) {
+        counts[entry._id] = entry.count;
+      }
+    }
+
+    return counts;
+  }
+
   async getAllTemplates(
     page: number,
     pageSize: number,
+    options?: { q?: string; tag?: string },
   ): Promise<PaginatedResponseDto<CVTemplateDocument>> {
     const skip = (page - 1) * pageSize;
-    const filter = { deletedAt: { $exists: false } };
-    const [items, total] = await Promise.all([
+    const baseFilter: Record<string, unknown> = { deletedAt: { $exists: false } };
+
+    const trimmedQ = options?.q?.trim();
+    if (trimmedQ) {
+      const regex = new RegExp(escapeRegExp(trimmedQ), 'i');
+      baseFilter.$or = [{ name: regex }, { description: regex }, { tags: regex }];
+    }
+
+    const filter: Record<string, unknown> = { ...baseFilter };
+    const trimmedTag = options?.tag?.trim();
+    if (trimmedTag && trimmedTag !== 'all-templates') {
+      filter.tags = trimmedTag;
+    }
+
+    const [items, total, tagCounts] = await Promise.all([
       this.cvTemplateModel
         .find(filter)
         .sort({ updatedAt: -1 })
@@ -32,8 +100,10 @@ export class CvTemplateService {
         .limit(pageSize)
         .exec(),
       this.cvTemplateModel.countDocuments(filter).exec(),
+      this.computeTagCounts(baseFilter),
     ]);
-    return { items, total, page, pageSize };
+
+    return tagCounts ? { items, total, page, pageSize, tagCounts } : { items, total, page, pageSize };
   }
 
   async getTemplateById(id: Types.ObjectId): Promise<CVTemplateDocument> {

@@ -1,7 +1,7 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { ApiProperty } from '@nestjs/swagger';
 import { Expose, Transform, Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsMongoId, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsMongoId, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { Types } from 'mongoose';
 
 // Personal Details Response DTO
@@ -471,6 +471,49 @@ export class CustomSectionInputDto {
   sectionContent?: string;
 }
 
+export class CvStyleResponseDto {
+  @ApiProperty({ description: 'Accent color hex code', required: false })
+  @Expose()
+  @IsOptional()
+  @IsString()
+  accentColor?: string;
+
+  @ApiProperty({ description: 'Font family name', required: false })
+  @Expose()
+  @IsOptional()
+  @IsString()
+  fontFamily?: string;
+
+  @ApiProperty({ description: 'Page margin preset', required: false })
+  @Expose()
+  @IsOptional()
+  @IsString()
+  pageMargin?: string;
+}
+
+export class CvStyleInputDto {
+  @ApiProperty({ description: 'Accent color hex code', required: false })
+  @Expose()
+  @IsOptional()
+  @IsString()
+  @IsIn(['', '#0B2878', '#3454D1', '#0F766E', '#6F1D2B', '#C2415D', '#9A6B22', '#334155'])
+  accentColor?: string;
+
+  @ApiProperty({ description: 'Font family name', required: false })
+  @Expose()
+  @IsOptional()
+  @IsString()
+  @IsIn(['', 'New Computer Modern', 'Libertinus Serif', 'DejaVu Sans Mono'])
+  fontFamily?: string;
+
+  @ApiProperty({ description: 'Page margin preset', required: false })
+  @Expose()
+  @IsOptional()
+  @IsString()
+  @IsIn(['', 'compact', 'normal', 'spacious'])
+  pageMargin?: string;
+}
+
 // CV Request DTO
 export class CVRequestDto {
   @ApiProperty({ description: 'CV template ID used' })
@@ -552,6 +595,13 @@ export class CVRequestDto {
   @ValidateNested({ each: true })
   @Type(() => CustomSectionInputDto)
   customSections?: CustomSectionInputDto[];
+
+  @ApiProperty({ type: CvStyleInputDto, description: 'CV style overrides', required: false })
+  @Expose()
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CvStyleInputDto)
+  style?: CvStyleInputDto;
 }
 
 export class CVCreateRequestDto extends CVRequestDto {}
@@ -646,6 +696,12 @@ export class CVResponseDto {
   @Expose()
   @Type(() => CustomSectionResponseDto)
   customSections: CustomSectionResponseDto[];
+
+  @ApiProperty({ type: CvStyleResponseDto, description: 'CV style overrides', required: false })
+  @Expose()
+  @IsOptional()
+  @Type(() => CvStyleResponseDto)
+  style?: CvStyleResponseDto;
 
   @ApiProperty({ description: 'Creation timestamp', required: false })
   @Expose()

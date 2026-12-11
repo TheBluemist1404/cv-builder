@@ -29,6 +29,7 @@ export class CvTemplateController {
     const result = await this.cvTemplateService.getAllTemplates(
       query.page,
       query.pageSize,
+      { q: query.q, tag: query.tag },
     );
     return {
       ...result,

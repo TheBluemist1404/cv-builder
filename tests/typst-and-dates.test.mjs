@@ -126,3 +126,72 @@ test('photo-friendly templates render /profile-photo.jpg only when hasPhoto is t
   const harvardWithPhoto = compileHarvard({ ...sampleCv, hasPhoto: true });
   assert.equal(harvardWithPhoto.includes('/profile-photo.jpg'), false);
 });
+
+test('templates preserve default style when unset and apply safe style overrides when set', () => {
+  const baseCv = {
+    hasPhoto: false,
+    personalDetails: {
+      jobTitle: 'Engineer',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.com',
+      phoneNumber: '+1 555 0100',
+    },
+    professionalSummary: { summary: 'Builds systems.' },
+    education: [],
+    workExperience: [],
+    socialLinks: [],
+    skills: [],
+    projects: [],
+    customSections: [],
+  };
+
+  const unsetStyle = {
+    accentColor: '',
+    fontFamily: '',
+    marginX: '',
+    marginY: '',
+  };
+  const customStyle = {
+    accentColor: '#0B2878',
+    fontFamily: 'Libertinus Serif',
+    marginX: '0.48in',
+    marginY: '0.45in',
+  };
+
+  const compileTechnical = Handlebars.compile(
+    fs.readFileSync('templates/technical-precision.typ', 'utf8'),
+    { strict: true, noEscape: true },
+  );
+  const techDefaultFromEmpty = compileTechnical({ ...baseCv, style: unsetStyle });
+  const techDefaultFromOmitted = compileTechnical(baseCv);
+  assert.equal(techDefaultFromEmpty, techDefaultFromOmitted);
+  assert.ok(techDefaultFromEmpty.includes('margin: (x: 0.62in, y: 0.55in)'));
+  assert.ok(techDefaultFromEmpty.includes('font: "New Computer Modern"'));
+  assert.ok(techDefaultFromEmpty.includes('#let accent = rgb("#0f766e")'));
+
+  const techCustom = compileTechnical({ ...baseCv, style: customStyle });
+  assert.ok(techCustom.includes('margin: (x: 0.48in, y: 0.45in)'));
+  assert.ok(techCustom.includes('font: "Libertinus Serif"'));
+  assert.ok(techCustom.includes('#let accent = rgb("#0B2878")'));
+
+  const compileHarvard = Handlebars.compile(
+    fs.readFileSync('templates/harvard-resume.typ', 'utf8'),
+    { strict: true, noEscape: true },
+  );
+  const harvardDefaultFromEmpty = compileHarvard({ ...baseCv, style: unsetStyle });
+  const harvardDefaultFromOmitted = compileHarvard(baseCv);
+  assert.equal(harvardDefaultFromEmpty, harvardDefaultFromOmitted);
+  assert.ok(harvardDefaultFromEmpty.includes('margin: (x: 0.6in, y: 0.6in)'));
+  assert.ok(harvardDefaultFromEmpty.includes('font: "New Computer Modern"'));
+  assert.ok(harvardDefaultFromEmpty.includes('#let accent = black;'));
+  assert.ok(harvardDefaultFromEmpty.includes('fill: accent'));
+  assert.ok(
+    harvardDefaultFromEmpty.includes('stroke: (paint: accent, thickness: 0.5pt)'),
+  );
+
+  const harvardCustom = compileHarvard({ ...baseCv, style: customStyle });
+  assert.ok(harvardCustom.includes('margin: (x: 0.48in, y: 0.45in)'));
+  assert.ok(harvardCustom.includes('font: "Libertinus Serif"'));
+  assert.ok(harvardCustom.includes('#let accent = rgb("#0B2878");'));
+});

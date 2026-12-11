@@ -22,6 +22,7 @@ export { useGetAllTemplates } from './use-get-all-templates';
 export { useCreateCv } from './use-create-cv';
 export { useCreateCvFromTemplate } from './use-create-cv-from-template';
 export { useDeleteCv } from './use-delete-cv';
+export { useDuplicateCv } from './use-duplicate-cv';
 export { useDeleteSavedTemplate } from './use-delete-saved-template';
 export { useGetCvById } from './use-get-cv';
 export {

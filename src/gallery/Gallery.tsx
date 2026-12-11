@@ -1,7 +1,8 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Loader2, Plus, Search, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
+import { useDebounceValue } from 'usehooks-ts';
 
 import {
   Navigation,
@@ -34,17 +35,27 @@ export default function Gallery() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(TAB_DEFINITIONS[0].id);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery] = useDebounceValue(searchQuery, 200);
   const [templatePage, setTemplatePage] = useState(1);
 
   const pageSize = 20;
-  const { data: templatesResponse, isPending } = useGetAllTemplates(
-    templatePage,
-    pageSize,
-  );
+  const {
+    data: templatesResponse,
+    isPending,
+    isFetching,
+    isPlaceholderData,
+  } = useGetAllTemplates(templatePage, pageSize, {
+    q: debouncedQuery,
+    tag: activeTab,
+  });
   const { data: savedTemplatesResponse } = useSavedTemplates(1, 100);
   const createCvMutation = useCreateCv();
-  const templates = templatesResponse?.items ?? [];
+  const templates = useMemo(
+    () => templatesResponse?.items ?? [],
+    [templatesResponse?.items],
+  );
   const totalTemplates = templatesResponse?.total ?? 0;
+  const serverTagCounts = templatesResponse?.tagCounts;
   const savedTemplateIds = useMemo(
     () =>
       new Set((savedTemplatesResponse?.items ?? []).map((item) => item.id)),
@@ -53,45 +64,34 @@ export default function Gallery() {
 
   const tabsWithCounts = useMemo(
     () =>
-      TAB_DEFINITIONS.map((tab) => ({
-        id: tab.id,
-        label: tab.label,
-        count:
-          tab.id === 'all-templates'
-            ? totalTemplates
-            : templates.filter((item) => item.tags?.includes(tab.id)).length,
-      })),
-    [templates, totalTemplates],
-  );
-
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-
-  const filteredTemplates = useMemo(
-    () =>
-      templates.filter((item) => {
-        const matchesTab =
-          activeTab === 'all-templates' || item.tags?.includes(activeTab);
-        if (!matchesTab) return false;
-        if (!normalizedQuery) return true;
-        const cleanDesc = (item.description ?? '')
-          .replace(/^\[Category:[^\]]*\]\s*/i, '')
-          .toLowerCase();
-        return (
-          item.name.toLowerCase().includes(normalizedQuery) ||
-          cleanDesc.includes(normalizedQuery) ||
-          Boolean(
-            item.tags?.some((tag) =>
-              tag.toLowerCase().includes(normalizedQuery),
-            ),
-          )
-        );
+      TAB_DEFINITIONS.map((tab) => {
+        const count =
+          serverTagCounts && tab.id in serverTagCounts
+            ? serverTagCounts[tab.id]
+            : tab.id === 'all-templates'
+              ? (serverTagCounts?.all ?? totalTemplates)
+              : templates.filter((item) => item.tags?.includes(tab.id)).length;
+        return {
+          id: tab.id,
+          label: tab.label,
+          count,
+        };
       }),
-    [activeTab, normalizedQuery, templates],
+    [serverTagCounts, templates, totalTemplates],
   );
+
+  const trimmedSearch = searchQuery.trim();
+  const activeQuery = debouncedQuery.trim();
 
   const activeTabLabel =
     TAB_DEFINITIONS.find((tab) => tab.id === activeTab)?.label ?? activeTab;
   const totalPages = Math.max(1, Math.ceil(totalTemplates / pageSize));
+
+  useEffect(() => {
+    if (!isPlaceholderData && templatePage > totalPages) {
+      setTemplatePage(totalPages);
+    }
+  }, [isPlaceholderData, templatePage, totalPages]);
 
   function handleTabChange(nextTab: string) {
     setActiveTab(nextTab);
@@ -176,10 +176,14 @@ export default function Gallery() {
             onChange={handleTabChange}
             ariaLabel="Template categories"
           />
-          <p className="font-mono text-xs text-tertiary">
-            {filteredTemplates.length}{' '}
-            {filteredTemplates.length === 1 ? 'template' : 'templates'}
-            {totalPages > 1 ? ` · page ${templatePage} of ${totalPages}` : ''}
+          <p className="inline-flex items-center gap-2 font-mono text-xs text-tertiary">
+            {isFetching && !isPending && (
+              <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" />
+            )}
+            <span>
+              {totalTemplates} {totalTemplates === 1 ? 'template' : 'templates'}
+              {totalPages > 1 ? ` · page ${templatePage} of ${totalPages}` : ''}
+            </span>
           </p>
         </div>
 
@@ -188,18 +192,20 @@ export default function Gallery() {
             <div className="flex min-h-[280px] items-center justify-center rounded-lg border border-line bg-white">
               <Spinner size="lg" />
             </div>
-          ) : filteredTemplates.length === 0 ? (
+          ) : templates.length === 0 ? (
             <div className="flex min-h-[240px] flex-col items-center justify-center rounded-lg border border-dashed border-primary-lighter bg-white px-6 py-12 text-center">
               <h3 className="text-base font-semibold text-primary">
-                {normalizedQuery
-                  ? `No templates match “${searchQuery.trim()}”`
-                  : `No templates in “${activeTabLabel}” yet`}
+                {activeQuery
+                  ? `No templates match “${activeQuery}”`
+                  : trimmedSearch
+                    ? `No templates match “${trimmedSearch}”`
+                    : `No templates in “${activeTabLabel}” yet`}
               </h3>
               <p className="mt-1 text-sm text-tertiary">
                 Try another keyword or browse every template.
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                {normalizedQuery && (
+                {(trimmedSearch || activeQuery) && (
                   <button
                     type="button"
                     onClick={() => {
@@ -223,8 +229,12 @@ export default function Gallery() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-4">
-              {filteredTemplates.map((template) => (
+            <div
+              className={`grid grid-cols-2 gap-5 transition-opacity duration-150 md:grid-cols-3 xl:grid-cols-4 ${
+                isPlaceholderData ? 'opacity-60' : 'opacity-100'
+              }`}
+            >
+              {templates.map((template) => (
                 <Template
                   key={template.id}
                   {...template}
