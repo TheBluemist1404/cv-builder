@@ -21,15 +21,15 @@ yarn install --frozen-lockfile
 Copy-Item .env.example .env
 ```
 
-`api/.env` sets `MONGODB_URI`, optional `PERSONAL_USER_ID` (defaults to `000000000000000000000001`), and `PORT` (`3101`). No login or password is required in local-only Personal Edition mode. Then, from `api`:
+`api/.env` sets `MONGODB_URI`, optional `PERSONAL_USER_ID` (defaults to `000000000000000000000001`), and `PORT` (`3101`). No login or password is required in local-only Personal Edition mode. Return to the project root, seed templates once, and start both the API and frontend with one command:
 
 ```powershell
-yarn build
+cd ..
 yarn seed
-yarn start
+yarn dev
 ```
 
-In a second terminal at the project root, run `yarn dev` and open the URL printed by Vite — the Gallery opens immediately without a sign-in gate. To build the production frontend, run `yarn build` from the root. Serve the resulting `dist` directory with SPA history fallback and forward `/v1` to the API.
+`yarn dev` builds and runs the NestJS API (`api`, port `3101`) alongside the Vite dev server (`web`) via `concurrently`. Individual scripts (`yarn dev:api` and `yarn dev:web`) are also available. Open the URL printed by Vite — the Gallery opens immediately without a sign-in gate. To build the production frontend, run `yarn build` from the root. Serve the resulting `dist` directory with SPA history fallback and forward `/v1` to the API.
 
 ## Integration points
 
