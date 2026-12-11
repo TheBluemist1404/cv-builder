@@ -94,5 +94,5 @@ yarn seed
    - **Build output directory**: `dist`
 3. Under **Settings -> Environment variables** (Production & Preview), add:
    - `VITE_API_BASE_URL=https://cv-builder-api.onrender.com` (your Render URL, no trailing slash)
-4. Deploy. SPA routing (including `/my-cvs`, `/cv/$cvId`, and `/share/$token`) is handled automatically by [`public/_redirects`](../public/_redirects).
+4. Deploy. SPA routing (including `/my-cvs`, `/editor/$cv-id`, and `/share/$token`) is handled automatically by [`public/_redirects`](../public/_redirects).
 5. Verify that `CORS_ORIGINS` on Render and `AllowedOrigins` in R2 match your deployed Cloudflare Pages URL.
