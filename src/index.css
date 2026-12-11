@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  font-family: 'Geist', 'Segoe UI', system-ui, sans-serif;
+  background-color: #F6F8FE;
+  color: #252641;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono {
+  font-feature-settings: 'tnum';
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-grid-paper {
+  background-image:
+    linear-gradient(to right, #E9EEFB 1px, transparent 1px),
+    linear-gradient(to bottom, #E9EEFB 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.Toastify__toast {
+  border: 1px solid #D5DCEF;
+  border-radius: 8px;
+  box-shadow: 0 10px 15px -3px rgb(11 40 120 / 0.08), 0 4px 6px -4px rgb(11 40 120 / 0.05);
+  font-family: 'Geist', 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  color: #252641;
+}
+
+[contenteditable][data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  color: #6B7591;
+  pointer-events: none;
+}

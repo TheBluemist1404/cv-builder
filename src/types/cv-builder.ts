@@ -1,0 +1,111 @@
+type DateString = string;
+
+export type PersonalDetailsType = {
+  jobTitle: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+};
+
+export type ProfessionalSummaryType = {
+  summary: string;
+};
+
+export type EducationType = {
+  id: string;
+  school: string;
+  degree: string;
+  startDate: DateString;
+  endDate: DateString | null;
+  address: string;
+  description: string;
+};
+
+export type WorkExperienceType = {
+  id: string;
+  jobTitle: string;
+  employer: string;
+  startDate: DateString;
+  endDate: DateString | null;
+  address: string;
+  description: string;
+};
+
+export type SocialLinkType = {
+  id: string;
+  label: string;
+  link: string;
+};
+
+export type SkillType = {
+  id: string;
+  skill: string;
+  description: string;
+};
+
+export type ProjectType = {
+  id: string;
+  projectName: string;
+  builtAt: string;
+  startDate: DateString;
+  endDate: DateString | null;
+  description: string;
+};
+
+export type CustomSectionType = {
+  id: string;
+  sectionTitle: string;
+  sectionContent: string;
+};
+
+export type CvType = {
+  id: string;
+  templateId: string;
+  title: string;
+  description: string;
+  thumbnailKey?: string;
+  photoKey?: string;
+  shareToken?: string;
+  sharedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  personalDetails: PersonalDetailsType;
+  professionalSummary: ProfessionalSummaryType;
+  education: EducationType[];
+  workExperience: WorkExperienceType[];
+  socialLinks: SocialLinkType[];
+  skills: SkillType[];
+  projects: ProjectType[];
+  customSections: CustomSectionType[];
+};
+
+export type TemplateType = {
+  id: string;
+  name: string;
+  description: string;
+  template: string;
+  tags: string[];
+  thumbnailKey?: string;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type PaginatedResponse<T> = {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+export type ShareLinkResponse = {
+  shareToken: string;
+  sharedAt: string;
+};
+
+export type SharePreviewResponse = {
+  title: string;
+  description: string;
+  thumbnailUrl?: string;
+  sharedAt: string;
+};

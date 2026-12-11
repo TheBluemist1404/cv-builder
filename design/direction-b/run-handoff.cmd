@@ -1,0 +1,5 @@
+@echo off
+rem Hands the approved Direction B redesign to Gemini (Antigravity). Run from anywhere.
+cd /d "%~dp0..\.."
+agy --conversation ff916a2a-9d00-49f3-a734-380239af5e7d -p "Direction B (Swiss Ledger) is approved for the CV Builder visual redesign. Read design/direction-b/HANDOFF.md in full first, then use design/direction-b/reference/index.html (open it in a browser) and the PNGs in design/direction-b/screens/ as the visual reference. Implement the redesign in src/, tailwind.config.cjs, src/index.css and index.html exactly as the brief specifies; this is Stage D3 of the 05 UI Design System contract. Visual changes only: preserve every handler, route, query, store call, autosave, Typst and react-pdf behaviour and aria contract, and never paste the prototype HTML into src/. Work in the brief suggested order, run the app after each step and compare against the screens at 1280x800 and 768x1024. Finish with a summary of what changed, the files touched, and anything you could not match."
+pause

@@ -1,0 +1,183 @@
+import { UseGuards, Body, Controller, Get, Patch, Post, Delete, Param, Put, Query } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { Types } from 'mongoose';
+import { AuthGuard, Identity, User } from '../../auth';
+import { ObjectIdTransformPipe } from '../../object-id.pipe';
+
+import {
+  CVCreateRequestDto,
+  CVResponseDto,
+  CVUpdateRequestDto,
+  ListQueryDto,
+  type PaginatedResponseDto,
+  ShareEnableRequestDto,
+  ShareLinkResponseDto,
+  ThumbnailDownloadUrlResponseDto,
+  ThumbnailUploadRequestDto,
+  ThumbnailUploadUrlResponseDto,
+} from '../dtos';
+import { CvService } from '../services/cv.service';
+
+@UseGuards(AuthGuard)
+@Controller('cv-builder/cvs')
+export class CvController {
+  constructor(private readonly cvService: CvService) {}
+
+  @Get('me')
+  async getAllUserCvs(
+    @User() user: Identity,
+    @Query() query: ListQueryDto,
+  ): Promise<PaginatedResponseDto<CVResponseDto>> {
+    const result = await this.cvService.getAllUserCvs(
+      user.userId,
+      query.page,
+      query.pageSize,
+    );
+
+    return {
+      ...result,
+      items: result.items.map((cv) =>
+        plainToInstance(CVResponseDto, cv, {
+          excludeExtraneousValues: true,
+        }),
+      ),
+    };
+  }
+
+  @Get(':id')
+  async getCvById(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<CVResponseDto> {
+    const cv = await this.cvService.getCvById(cvId, user.userId);
+
+    return plainToInstance(CVResponseDto, cv, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  @Post()
+  async createCv(@Body() cvData: CVCreateRequestDto, @User() user: Identity): Promise<CVResponseDto> {
+    const newCv = await this.cvService.createCv({ ...cvData, userId: user.userId });
+
+    return plainToInstance(CVResponseDto, newCv, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  @Put(':id/thumbnail/upload-url')
+  async createThumbnailUploadUrl(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+    @Body() body: ThumbnailUploadRequestDto,
+  ): Promise<ThumbnailUploadUrlResponseDto> {
+    const result = await this.cvService.createThumbnailUploadUrl(cvId, user.userId, body.contentType);
+    return plainToInstance(ThumbnailUploadUrlResponseDto, result, { excludeExtraneousValues: true });
+  }
+
+  @Post(':id/thumbnail/confirm')
+  async confirmThumbnailUpload(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<CVResponseDto> {
+    const cv = await this.cvService.confirmThumbnailUpload(cvId, user.userId);
+    return plainToInstance(CVResponseDto, cv, { excludeExtraneousValues: true });
+  }
+
+  @Get(':id/thumbnail/download-url')
+  async getThumbnailDownloadUrl(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<ThumbnailDownloadUrlResponseDto> {
+    const result = await this.cvService.getThumbnailDownloadUrl(cvId, user.userId);
+    return plainToInstance(ThumbnailDownloadUrlResponseDto, result, { excludeExtraneousValues: true });
+  }
+
+  @Delete(':id/thumbnail')
+  async deleteThumbnail(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<void> {
+    await this.cvService.deleteThumbnail(cvId, user.userId);
+  }
+
+  @Put(':id/photo/upload-url')
+  async createPhotoUploadUrl(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+    @Body() body: ThumbnailUploadRequestDto,
+  ): Promise<ThumbnailUploadUrlResponseDto> {
+    const result = await this.cvService.createPhotoUploadUrl(cvId, user.userId, body.contentType);
+    return plainToInstance(ThumbnailUploadUrlResponseDto, result, { excludeExtraneousValues: true });
+  }
+
+  @Post(':id/photo/confirm')
+  async confirmPhotoUpload(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<CVResponseDto> {
+    const cv = await this.cvService.confirmPhotoUpload(cvId, user.userId);
+    return plainToInstance(CVResponseDto, cv, { excludeExtraneousValues: true });
+  }
+
+  @Get(':id/photo/download-url')
+  async getPhotoDownloadUrl(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<ThumbnailDownloadUrlResponseDto> {
+    const result = await this.cvService.getPhotoDownloadUrl(cvId, user.userId);
+    return plainToInstance(ThumbnailDownloadUrlResponseDto, result, { excludeExtraneousValues: true });
+  }
+
+  @Delete(':id/photo')
+  async deletePhoto(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<void> {
+    await this.cvService.deletePhoto(cvId, user.userId);
+  }
+
+  @Post(':id/share')
+  async enableShareLink(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+    @Body() body: ShareEnableRequestDto,
+  ): Promise<ShareLinkResponseDto> {
+    const result = await this.cvService.enableShareLink(
+      cvId,
+      user.userId,
+      Boolean(body?.regenerate),
+    );
+    return plainToInstance(ShareLinkResponseDto, result, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  @Delete(':id/share')
+  async revokeShareLink(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<void> {
+    await this.cvService.revokeShareLink(cvId, user.userId);
+  }
+
+  @Patch(':id')
+  async updateCvById(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @Body() updateData: CVUpdateRequestDto,
+    @User() user: Identity,
+  ): Promise<CVResponseDto> {
+    const updatedCv = await this.cvService.updateCvById(cvId, user.userId, updateData);
+    return plainToInstance(CVResponseDto, updatedCv, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  @Delete(':id')
+  async deleteCvById(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<void> {
+    await this.cvService.deleteCvById(cvId, user.userId);
+  }
+}
