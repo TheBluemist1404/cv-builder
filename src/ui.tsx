@@ -3,7 +3,6 @@ import {
   useEffect,
   useId,
   useRef,
-  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -14,7 +13,6 @@ import { auth } from './auth';
 
 export function Navigation() {
   const navigate = useNavigate();
-  const user = useSyncExternalStore(auth.subscribe, auth.getUser);
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
@@ -69,20 +67,13 @@ export function Navigation() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
-          {(user?.name || user?.email) && (
-            <span className="hidden sm:inline font-mono text-xs text-tertiary">
-              {user.name || user.email}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-primary transition-colors duration-150 ease-out hover:bg-primary-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            Sign out
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleSignOut}
+          className="inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-primary transition-colors duration-150 ease-out hover:bg-primary-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          Sign out
+        </button>
       </div>
     </header>
   );

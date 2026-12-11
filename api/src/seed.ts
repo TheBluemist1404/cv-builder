@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { mongoUri } from './database';
 import { CVTemplateSchema } from './cv-builder/schemas/cv-template.schema';
 import { CVTemplateCollectionName } from './constants';
-import { createThumbnailStorage } from './storage-factory';
+import { LocalThumbnailStorage } from './local-storage';
 import type { ThumbnailStorage } from './storage';
 
 export const SEED_TEMPLATES = [
@@ -68,7 +68,7 @@ async function seed() {
   await mongoose.connect(mongoUri);
   try {
     const model = mongoose.model(CVTemplateCollectionName, CVTemplateSchema);
-    const storage = createThumbnailStorage();
+    const storage = new LocalThumbnailStorage();
     const count = await seedTemplates(model, storage);
     console.log(`${count} CV templates and thumbnails are seeded.`);
   } finally {
