@@ -40,3 +40,9 @@ In a second terminal at the project root, run `yarn dev` and open the URL printe
 ## Templates
 
 The readable Typst files and MongoDB seed payloads are in `templates`. Run `yarn templates:build` after editing template source and `yarn templates:check` to check compilation. PDF generation runs in the browser using Typst WASM. The PDF.js worker renders the pages and the first-page thumbnail.
+
+## Agentic Spec & Delivery Workflow
+
+This codebase is built and verified with a spec-driven two-phase **Plan / Execute** control loop, tiered `flash`-default parallel subagent delegation across four disjoint file slices, a selective 4-stage UI pipeline (**Juice-1** design prototyping + independent **Claude UX Critic** review), and a **5-layer verification gate** (`tsc` + UI guardrails, Node unit/store tests, 42-case Typst template matrix, API/storage contract tests, and host-verified live browser E2E).
+
+![CV Builder — Agentic System Design](./docs/cv-builder-agentic-workflow.svg)

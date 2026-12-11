@@ -1,0 +1,463 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="arch-diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1760 1160" width="1760" height="1160">
+        <defs>
+          <marker id="arrow-control" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#334155" />
+          </marker>
+          <marker id="arrow-read" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#3B82F6" />
+          </marker>
+          <marker id="arrow-design" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#EA580C" />
+          </marker>
+          <marker id="arrow-gate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669" />
+          </marker>
+        </defs>
+
+        <!-- Clean Blueprint Canvas -->
+        <rect x="0" y="0" width="1760" height="1160" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+
+        <!-- Title Header -->
+        <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+          <text x="26" y="38" font-size="22" font-weight="800" fill="#0F172A" letter-spacing="0.4">CV BUILDER / AGENTIC SYSTEM DESIGN</text>
+          <text x="26" y="59" font-size="12.5" font-weight="500" fill="#475569">Spec-driven Notion hub · Two-phase Plan/Execute loop · 4-slice parallel delegation · 4-stage design pipeline (Juice-1 MCP) · 5-layer verification</text>
+        </g>
+
+        <!-- ================= ZONE CONTAINERS ================= -->
+        <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+          <!-- Zone 1: Product & Orchestration Team -->
+          <rect x="24" y="100" width="1116" height="118" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.25" />
+          <text x="40" y="120" font-size="12" font-weight="700" fill="#334155" letter-spacing="0.6">PRODUCT &amp; ORCHESTRATION TEAM</text>
+          <text x="40" y="136" font-size="12" fill="#64748B">Two-phase Plan/Execute · Owner approves ADRs · Tiered flash-default subagents</text>
+
+          <!-- Zone 2: Specification & Design Hub -->
+          <rect x="24" y="266" width="246" height="484" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.25" />
+          <text x="40" y="288" font-size="12" font-weight="700" fill="#334155" letter-spacing="0.6">SPEC &amp; DESIGN HUB</text>
+          <text x="40" y="304" font-size="12" fill="#64748B">Intent, ADRs &amp; design MCP/skills</text>
+
+          <!-- Zone 3: Antigravity Orchestration Runtime -->
+          <rect x="366" y="266" width="774" height="484" rx="12" fill="#F4FAF7" stroke="#A7F3D0" stroke-width="1.25" />
+          <text x="384" y="288" font-size="12" font-weight="700" fill="#065F46" letter-spacing="0.6">ANTIGRAVITY ORCHESTRATION RUNTIME</text>
+          <text x="384" y="304" font-size="12" fill="#047857">Control, routing, D1–D4 &amp; refs</text>
+
+          <!-- Zone 3 Inner Purple Sub-zone -->
+          <rect x="384" y="582" width="738" height="150" rx="10" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.25" />
+          <text x="400" y="602" font-size="12" font-weight="700" fill="#5B21B6" letter-spacing="0.5">STAGED DESIGN &amp; RUNTIME ARTIFACTS</text>
+          <text x="400" y="617" font-size="12" fill="#6D28D9">Contracts, Juice-1 refs &amp; localhost daemon stack</text>
+
+          <!-- Zone 4: Verification, Fan-out & Quality Gates -->
+          <rect x="1244" y="100" width="492" height="918" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.25" />
+          <text x="1260" y="120" font-size="12" font-weight="700" fill="#334155" letter-spacing="0.6">VERIFICATION, FAN-OUT &amp; QUALITY GATES</text>
+          <text x="1260" y="136" font-size="12" fill="#64748B">Workflow DSL / swarm · 5 test layers · Orchestrator release gate</text>
+
+          <!-- Zone 4 Inner Verification Pipeline Box -->
+          <rect x="1260" y="250" width="460" height="500" rx="10" fill="#EFF6FF" fill-opacity="0.45" stroke="#BFDBFE" stroke-width="1.25" />
+          <text x="1276" y="271" font-size="12" font-weight="700" fill="#1E3A8A" letter-spacing="0.5">5-LAYER VERIFICATION PIPELINE (NFR-TEST-01)</text>
+          <text x="1276" y="287" font-size="12" fill="#3B5998">Automated checks + Typst WASM matrix + host-verified browser E2E</text>
+
+          <!-- Zone 5: Local Workspace - 4 Disjoint Code Slices -->
+          <rect x="24" y="796" width="1116" height="222" rx="12" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.25" />
+          <text x="40" y="818" font-size="12" font-weight="700" fill="#4C1D95" letter-spacing="0.6">LOCAL WORKSPACE — 4 DISJOINT CODE SLICES</text>
+          <text x="40" y="833" font-size="12" fill="#6D28D9">Disjoint file ownership (init git repo before branch/share clones)</text>
+
+          <!-- Zone 6: Reading the Design -->
+          <rect x="24" y="1038" width="1712" height="100" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.25" />
+          <text x="40" y="1060" font-size="12" font-weight="700" fill="#334155" letter-spacing="0.6">READING THE DESIGN</text>
+        </g>
+
+        <!-- ================= INTERACTIVE NODES ================= -->
+        <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+          <!-- ZONE 1: AMBER ROLE CARDS (y=150, h=56, gap=74) -->
+          <g class="node-card flow-item" data-groups="all control read" data-badge="HUMAN OWNER" data-title="Human Owner — Product Intent, ADRs &amp; UI Model Picker" data-meta="Approves ADR-001..007 · Selects concrete model (Gemini 4 Carbon / Neon High)">
+            <rect class="card-box" x="40" y="150" width="156" height="56" rx="9" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" />
+            <text x="118" y="174" text-anchor="middle" font-size="13.5" font-weight="700" fill="#78350F">Human Owner</text>
+            <text x="118" y="192" text-anchor="middle" font-size="12" fill="#92400E">Intent · ADRs · Model</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all control read design" data-badge="PLAN MODE" data-title="Planner / Architect — Read-Only Discovery, Interface Freeze &amp; Plan" data-meta="Active UI model (Gemini 4 Carbon High) · Loads ui-ux-pro-max (D1) · Calls exit_plan_mode">
+            <rect class="card-box" x="270" y="150" width="162" height="56" rx="9" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" />
+            <text x="351" y="174" text-anchor="middle" font-size="13.5" font-weight="700" fill="#78350F">Planner / Architect</text>
+            <text x="351" y="192" text-anchor="middle" font-size="12" fill="#92400E">Plan Mode · Read-only</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all control design verify" data-badge="EXECUTION TURN" data-title="Execution Model — Orchestrator &amp; Final Integration Authority" data-meta="Executes plan · Runs Stage D3 React/Tailwind · Owns Notion Verified transitions">
+            <rect class="card-box" x="506" y="150" width="162" height="56" rx="9" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" />
+            <text x="587" y="174" text-anchor="middle" font-size="13.5" font-weight="700" fill="#78350F">Execution Model</text>
+            <text x="587" y="192" text-anchor="middle" font-size="12" fill="#92400E">Orchestrator · Integrator</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all control verify" data-badge="SUBAGENTS (FLASH)" data-title="Parallel Subagents — Disjoint Slice Implementers &amp; Research" data-meta="invoke_subagent (flash default, flash_lite trivial, pro/inherit complex-only) · Never mark Verified">
+            <rect class="card-box" x="742" y="150" width="162" height="56" rx="9" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" />
+            <text x="823" y="174" text-anchor="middle" font-size="13.5" font-weight="700" fill="#78350F">Parallel Subagents</text>
+            <text x="823" y="192" text-anchor="middle" font-size="12" fill="#92400E">Model: flash · Slice A–D</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all read verify design" data-badge="BROWSER SUBAGENT" data-title="Browser E2E Agent — Live Localhost DOM &amp; Visual Verification" data-meta="invoke_subagent(type='browser', Model='flash') · Checked against BROWSER_HOST_FACTS">
+            <rect class="card-box" x="960" y="150" width="156" height="56" rx="9" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" />
+            <text x="1038" y="174" text-anchor="middle" font-size="13.5" font-weight="700" fill="#78350F">Browser E2E Agent</text>
+            <text x="1038" y="192" text-anchor="middle" font-size="12" fill="#92400E">Model: flash · Live E2E</text>
+          </g>
+
+          <!-- ZONE 2: BLUE SPEC CARDS & DASHED ORANGE DESIGN EXTERNAL CARDS -->
+          <g class="node-card flow-item" data-groups="all read control" data-badge="NOTION HUB" data-title="Notion Spec Hub — PRD, Architecture, Audit Baseline &amp; Workflow" data-meta="Pages 01–05 under CV Builder (Notion Hub)">
+            <rect class="card-box" x="38" y="320" width="218" height="60" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" />
+            <text x="147" y="345" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E3A8A">Notion Spec Hub</text>
+            <text x="147" y="364" text-anchor="middle" font-size="12" fill="#3B5998">Docs 01–05 · Intent source</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all read control verify" data-badge="NOTION DATABASE" data-title="Requirements Registry — 22 Traceable FR / NFR Rows" data-meta="Status: Not Started -> Planned -> In Progress -> Implemented -> Verified">
+            <rect class="card-box" x="38" y="394" width="218" height="60" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" />
+            <text x="147" y="419" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E3A8A">Requirements Registry</text>
+            <text x="147" y="438" text-anchor="middle" font-size="12" fill="#3B5998">22 Req IDs · Acceptance Criteria</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all read control" data-badge="NOTION DATABASE" data-title="ADR Decision Log — 7 Product &amp; Architecture Choices" data-meta="ADR-001..007 · Needs Decision blocks execution until Human Owner accepts">
+            <rect class="card-box" x="38" y="468" width="218" height="60" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" />
+            <text x="147" y="493" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E3A8A">ADR Decision Log</text>
+            <text x="147" y="512" text-anchor="middle" font-size="12" fill="#3B5998">7 ADRs · Blocks if undecided</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all design" data-badge="EXTERNAL MCP" data-title="Juice-1 MCP Server — Specialized ~27B UI/UX Design-Taste Model" data-meta="~/.gemini/config/plugins/juice-1/ · Stage D2 HTML/CSS visual prototyping only">
+            <rect class="card-box" x="38" y="558" width="218" height="78" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5" stroke-dasharray="6,4" />
+            <text x="147" y="584" text-anchor="middle" font-size="13.5" font-weight="700" fill="#9A3412">Juice-1 MCP Server</text>
+            <text x="147" y="603" text-anchor="middle" font-size="12" fill="#C2410C">Stage D2 · Design-taste model</text>
+            <text x="147" y="621" text-anchor="middle" font-size="12" fill="#C2410C">HTML/CSS reference only</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all design" data-badge="UI SKILLS" data-title="UI/UX Skills &amp; Critic — Pre-Code UX &amp; Independent Critique Gates" data-meta="ui-ux-pro-max (Stage D1) · generative_ui (D2 review) · Claude UX Critic (Stage D4)">
+            <rect class="card-box" x="38" y="652" width="218" height="78" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5" stroke-dasharray="6,4" />
+            <text x="147" y="678" text-anchor="middle" font-size="13.5" font-weight="700" fill="#9A3412">UI/UX Skills &amp; Critic</text>
+            <text x="147" y="697" text-anchor="middle" font-size="12" fill="#C2410C">ui-ux-pro-max (D1) · gen_ui</text>
+            <text x="147" y="715" text-anchor="middle" font-size="12" fill="#C2410C">Claude UX Critic (D4)</text>
+          </g>
+
+          <!-- ZONE 3: GREEN RUNTIME CARDS -->
+          <g class="node-card flow-item" data-groups="all control" data-badge="STAGE 0" data-title="Stage-0 Interface Freeze — Lock Shared Contracts Before Fan-Out" data-meta="Sequential edit of src/types/cv-builder.ts, cv-builder-api.ts, api/.../dtos/*.ts">
+            <rect class="card-box" x="384" y="322" width="224" height="86" rx="9" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5" />
+            <text x="496" y="350" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">Stage-0 Interface Freeze</text>
+            <text x="496" y="369" text-anchor="middle" font-size="12" fill="#047857">Lock DTOs, types &amp; API client</text>
+            <text x="496" y="387" text-anchor="middle" font-size="12" fill="#047857">before parallel subagents</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all control" data-badge="CONTROL PLANE" data-title="Delegation Control Plane — Subagent Briefs &amp; Workspace Modes" data-meta="invoke_subagent / send_message · Reactive wakeup · Disjoint file ownership">
+            <rect class="card-box" x="642" y="322" width="224" height="86" rx="9" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5" />
+            <text x="754" y="350" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">Delegation Control Plane</text>
+            <text x="754" y="369" text-anchor="middle" font-size="12" fill="#047857">Subagent briefs · Owned paths</text>
+            <text x="754" y="387" text-anchor="middle" font-size="12" fill="#047857">inherit / share / branch modes</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all control" data-badge="MODEL POLICY" data-title="Model Routing Policy — Deterministic Tier Assignment" data-meta="Default: flash · Trivial: flash_lite · pro/inherit complex-only · Never auto-downgrade">
+            <rect class="card-box" x="900" y="322" width="222" height="86" rx="9" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5" />
+            <text x="1011" y="350" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">Model Routing Policy</text>
+            <text x="1011" y="369" text-anchor="middle" font-size="12" fill="#047857">Default: flash · Trivial: lite</text>
+            <text x="1011" y="387" text-anchor="middle" font-size="12" fill="#047857">pro/inherit complex-only</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all design control" data-badge="4-STAGE DESIGN" data-title="4-Stage Design Pipeline — D1 UX -&gt; D2 Juice-1 -&gt; D3 React -&gt; D4 Claude Critic" data-meta="Skip D2 for bug fixes; never copy raw Juice-1 HTML/hex straight into src/">
+            <rect class="card-box" x="384" y="444" width="224" height="82" rx="9" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5" />
+            <text x="496" y="471" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">4-Stage Design Pipeline</text>
+            <text x="496" y="490" text-anchor="middle" font-size="12" fill="#047857">D1 UX → D2 Juice-1 (selective)</text>
+            <text x="496" y="508" text-anchor="middle" font-size="12" fill="#047857">D3 Tailwind → D4 Claude Critic</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all control verify" data-badge="ESCALATION" data-title="Re-Plan &amp; Escalation — Mandatory Hand-Back Protocol" data-meta="Triggers on 2x verification failure, schema mismatch, or unapproved ADR choice">
+            <rect class="card-box" x="642" y="444" width="224" height="82" rx="9" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5" />
+            <text x="754" y="471" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">Re-Plan &amp; Escalation</text>
+            <text x="754" y="490" text-anchor="middle" font-size="12" fill="#047857">2× test fail / ADR gap / drift</text>
+            <text x="754" y="508" text-anchor="middle" font-size="12" fill="#047857">Calls enter_plan_mode</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all control verify" data-badge="RECONCILIATION" data-title="Spec Reconciliation — Update Notion Statuses &amp; Audit Baseline" data-meta="Only runs after Gate PASS · Updates Requirements Registry, ADR Log &amp; Doc 03">
+            <rect class="card-box" x="900" y="444" width="222" height="82" rx="9" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5" />
+            <text x="1011" y="471" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">Spec Reconciliation</text>
+            <text x="1011" y="490" text-anchor="middle" font-size="12" fill="#047857">Update Delivery Status</text>
+            <text x="1011" y="508" text-anchor="middle" font-size="12" fill="#047857">Close baseline defects</text>
+          </g>
+
+          <!-- ZONE 3 INNER PURPLE ARTIFACT CARDS -->
+          <g class="node-card flow-item" data-groups="all control read" data-badge="SHARED CONTRACTS" data-title="Frozen Shared Contracts — Types, API Client &amp; DTO Schemas" data-meta="src/types/cv-builder.ts · cv-builder-api.ts · api/src/cv-builder/dtos/*.ts">
+            <rect class="card-box" x="400" y="628" width="220" height="82" rx="9" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5" />
+            <text x="510" y="656" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4C1D95">Frozen Shared Contracts</text>
+            <text x="510" y="675" text-anchor="middle" font-size="12" fill="#5B21B6">CvType · TemplateType</text>
+            <text x="510" y="693" text-anchor="middle" font-size="12" fill="#5B21B6">REST DTOs &amp; endpoints</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all design read" data-badge="DESIGN ARTIFACTS" data-title="Staged Design Refs — Juice-1 Prototypes &amp; Visual Diff Targets" data-meta="Artifact scratch/*.html + browser_sandbox/references/*.png (read-only for browser)">
+            <rect class="card-box" x="644" y="628" width="220" height="82" rx="9" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5" />
+            <text x="754" y="656" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4C1D95">Staged Design Refs</text>
+            <text x="754" y="675" text-anchor="middle" font-size="12" fill="#5B21B6">scratch/ HTML prototypes</text>
+            <text x="754" y="693" text-anchor="middle" font-size="12" fill="#5B21B6">browser_sandbox/references</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all verify read" data-badge="LOCAL DAEMONS" data-title="Local Stack Runtime — Windows E2E Server Daemons" data-meta="MongoDB + NestJS (127.0.0.1:3101) + Vite (127.0.0.1:5173) via BypassSandbox">
+            <rect class="card-box" x="888" y="628" width="218" height="82" rx="9" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5" />
+            <text x="997" y="656" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4C1D95">Local Stack Runtime</text>
+            <text x="997" y="675" text-anchor="middle" font-size="12" fill="#5B21B6">MongoDB · API :3101</text>
+            <text x="997" y="693" text-anchor="middle" font-size="12" fill="#5B21B6">Vite :5173 (BypassSandbox)</text>
+          </g>
+
+          <!-- ZONE 5: 4 DISJOINT PURPLE WORKSPACE SLICES -->
+          <g class="node-card flow-item" data-groups="all control read verify" data-badge="SLICE A" data-title="Slice A — Backend API (api/src/**)" data-meta="Controllers, CvService, CvTemplateService, Mongoose schemas, DTOs, seed.ts">
+            <rect class="card-box" x="40" y="862" width="254" height="142" rx="9" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5" />
+            <text x="167" y="889" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4C1D95">Slice A · Backend API</text>
+            <text x="167" y="909" text-anchor="middle" font-size="12" fill="#5B21B6">api/src/**</text>
+            <text x="167" y="931" text-anchor="middle" font-size="12" fill="#5B21B6">NestJS controllers &amp; services</text>
+            <text x="167" y="949" text-anchor="middle" font-size="12" fill="#5B21B6">Mongoose schemas &amp; indexes</text>
+            <text x="167" y="967" text-anchor="middle" font-size="12" fill="#5B21B6">Strict DTOs · LocalStorage · Seed</text>
+            <text x="167" y="988" text-anchor="middle" font-size="12" font-weight="600" fill="#4C1D95">FR-API-01..02 · FR-MED-01</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all control read verify" data-badge="SLICE B" data-title="Slice B — Templates &amp; Scripts (templates/**, scripts/**)" data-meta="6 .typ templates, templates/mongodb/*.json, build &amp; validate scripts">
+            <rect class="card-box" x="316" y="862" width="254" height="142" rx="9" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5" />
+            <text x="443" y="889" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4C1D95">Slice B · Templates &amp; Scripts</text>
+            <text x="443" y="909" text-anchor="middle" font-size="12" fill="#5B21B6">templates/** · scripts/**</text>
+            <text x="443" y="931" text-anchor="middle" font-size="12" fill="#5B21B6">6 Typst .typ templates</text>
+            <text x="443" y="949" text-anchor="middle" font-size="12" fill="#5B21B6">build-cv-template-payloads.mjs</text>
+            <text x="443" y="967" text-anchor="middle" font-size="12" fill="#5B21B6">validate-cv-templates.mjs</text>
+            <text x="443" y="988" text-anchor="middle" font-size="12" font-weight="600" fill="#4C1D95">FR-TPL-01..02</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all control read design verify" data-badge="SLICE C" data-title="Slice C — Editor &amp; Form Engine (src/cv/editor/**, src/cv/components/**)" data-meta="useCvEditorStore, Editor.tsx, TypstRenderer, PDFViewer, fill-cv-template, info-box/*">
+            <rect class="card-box" x="592" y="862" width="254" height="142" rx="9" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5" />
+            <text x="719" y="889" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4C1D95">Slice C · Editor Engine</text>
+            <text x="719" y="909" text-anchor="middle" font-size="12" fill="#5B21B6">src/cv/editor/** · components/**</text>
+            <text x="719" y="931" text-anchor="middle" font-size="12" fill="#5B21B6">Zustand autosave &amp; hydration</text>
+            <text x="719" y="949" text-anchor="middle" font-size="12" fill="#5B21B6">Typst escaping · Date utils</text>
+            <text x="719" y="967" text-anchor="middle" font-size="12" fill="#5B21B6">RichText · PDFViewer · InfoBoxes</text>
+            <text x="719" y="988" text-anchor="middle" font-size="12" font-weight="600" fill="#4C1D95">FR-EDIT-01..06 · FR-REND-01..02</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all control read design verify" data-badge="SLICE D" data-title="Slice D — App Shell, Gallery &amp; Library (No-Auth Loopback)" data-meta="src/main.tsx, src/ui.tsx, src/gallery/**, src/cv/library/**, my-cv/my-template">
+            <rect class="card-box" x="868" y="862" width="254" height="142" rx="9" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5" />
+            <text x="995" y="889" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4C1D95">Slice D · Shell, Gallery &amp; Lib</text>
+            <text x="995" y="909" text-anchor="middle" font-size="12" fill="#5B21B6">main.tsx · ui.tsx · gallery · library</text>
+            <text x="995" y="931" text-anchor="middle" font-size="12" fill="#5B21B6">No-Auth Loopback Shell</text>
+            <text x="995" y="949" text-anchor="middle" font-size="12" fill="#5B21B6">Gallery tabs &amp; card overlays</text>
+            <text x="995" y="967" text-anchor="middle" font-size="12" fill="#5B21B6">My CVs pagination &amp; thumbnails</text>
+            <text x="995" y="988" text-anchor="middle" font-size="12" font-weight="600" fill="#4C1D95">FR-LIB-01 · NFR-UI-01 · ADR-007</text>
+          </g>
+
+          <!-- ZONE 4: FAN-OUT, 5-LAYER VERIFICATION & RELEASE GATE -->
+          <g class="node-card flow-item" data-groups="all control design" data-badge="WORKFLOW / SWARM" data-title="Programmatic Fan-Out &amp; Teams (run_workflow / /swarm)" data-meta="Python DSL: phase, agent(schema=...), parallel(items), pipeline(items) · Concrete /swarm roster">
+            <rect class="card-box" x="1260" y="152" width="460" height="74" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5" stroke-dasharray="6,4" />
+            <text x="1490" y="177" text-anchor="middle" font-size="13.5" font-weight="700" fill="#9A3412">Programmatic Fan-Out &amp; Teams</text>
+            <text x="1490" y="196" text-anchor="middle" font-size="12" fill="#C2410C">run_workflow (phase · parallel · pipeline · JSON schema)</text>
+            <text x="1490" y="213" text-anchor="middle" font-size="12" fill="#C2410C">/swarm board roster (concrete UI models when invoked)</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all verify" data-badge="LAYER 1" data-title="Layer 1 — Static, Guardrails &amp; CI Gate" data-meta="tsc --noEmit · guardrails:check · vite build · api build · GitHub Actions CI">
+            <rect class="card-box" x="1276" y="306" width="206" height="74" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" />
+            <text x="1379" y="332" text-anchor="middle" font-size="13" font-weight="700" fill="#1E3A8A">L1 · Static &amp; Build</text>
+            <text x="1379" y="350" text-anchor="middle" font-size="12" fill="#3B5998">tsc · guardrails · GitHub CI</text>
+            <text x="1379" y="367" text-anchor="middle" font-size="12" fill="#3B5998">vite build · api build</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all verify" data-badge="LAYER 2" data-title="Layer 2 — Unit &amp; Store Concurrency (Node Tests)" data-meta="fillCvTemplate escaping · formatDate · useCvEditorStore revision autosave &amp; hydration">
+            <rect class="card-box" x="1498" y="306" width="206" height="74" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" />
+            <text x="1601" y="332" text-anchor="middle" font-size="13" font-weight="700" fill="#1E3A8A">L2 · Unit &amp; Store</text>
+            <text x="1601" y="350" text-anchor="middle" font-size="12" fill="#3B5998">Node tests: escaping &amp; dates</text>
+            <text x="1601" y="367" text-anchor="middle" font-size="12" fill="#3B5998">Zustand revision state</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all verify" data-badge="LAYER 3" data-title="Layer 3 — Typst WASM Compilation Matrix" data-meta="6 .typ templates x 7 fixtures (42 compilations) + MongoDB JSON/JSONL parity">
+            <rect class="card-box" x="1276" y="402" width="206" height="74" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" />
+            <text x="1379" y="428" text-anchor="middle" font-size="13" font-weight="700" fill="#1E3A8A">L3 · Typst Matrix</text>
+            <text x="1379" y="446" text-anchor="middle" font-size="12" fill="#3B5998">6 templates × 7 fixtures (42)</text>
+            <text x="1379" y="463" text-anchor="middle" font-size="12" fill="#3B5998">JSON / JSONL LF parity</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all verify" data-badge="LAYER 4" data-title="Layer 4 — Backend API &amp; Storage Contract Tests" data-meta="/v1/cv-builder/*, search/duplicate/style DTOs, /v1/local-thumbnails HMAC &amp; seed.ts">
+            <rect class="card-box" x="1498" y="402" width="206" height="74" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" />
+            <text x="1601" y="428" text-anchor="middle" font-size="13" font-weight="700" fill="#1E3A8A">L4 · API &amp; Storage</text>
+            <text x="1601" y="446" text-anchor="middle" font-size="12" fill="#3B5998">400/404 DTO + search/style</text>
+            <text x="1601" y="463" text-anchor="middle" font-size="12" fill="#3B5998">Signed thumbnails &amp; seed</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all verify read design" data-badge="LAYER 5" data-title="Layer 5 — Live Browser E2E &amp; Visual Diff" data-meta="No-auth Gallery/My CVs · Search/Duplicate · Editor 1-PATCH autosave · Style/Share/PDF + Claude UX Critic">
+            <rect class="card-box" x="1276" y="502" width="428" height="86" rx="9" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" />
+            <text x="1490" y="529" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E3A8A">L5 · Live Browser E2E &amp; Visual Diff</text>
+            <text x="1490" y="549" text-anchor="middle" font-size="12" fill="#3B5998">1. No-auth Gallery/My CVs · 2. Search/Duplicate · 3. 1-PATCH autosave</text>
+            <text x="1490" y="567" text-anchor="middle" font-size="12" fill="#3B5998">4. Style/Share/PDF export · Diff vs. Stage D2 + Claude UX Critic</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all read verify" data-badge="VERIFIED EVIDENCE" data-title="BROWSER_HOST_FACTS &amp; Test Logs — Tamper-Resistant Evidence" data-meta="Host-verified step-end origins, blocked URLs, latest screenshot path &amp; CLI stdout">
+            <rect class="card-box" x="1276" y="624" width="428" height="104" rx="9" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5" />
+            <text x="1490" y="653" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4C1D95">BROWSER_HOST_FACTS &amp; Test Logs</text>
+            <text x="1490" y="674" text-anchor="middle" font-size="12" fill="#5B21B6">Host-verified origins · Blocked hosts · Screenshots</text>
+            <text x="1490" y="693" text-anchor="middle" font-size="12" fill="#5B21B6">Exact stdout from L1–L4 runs after final edit</text>
+            <text x="1490" y="712" text-anchor="middle" font-size="12" fill="#5B21B6">Subagent replies treated as untrusted until checked</text>
+          </g>
+
+          <g class="node-card flow-item" data-groups="all control verify" data-badge="RELEASE GATE" data-title="Release &amp; Spec Verification Gate — Orchestrator Authority" data-meta="PASS: L1–L5 green + 10-pt UI DoD -> Mark Verified | FAIL (2x) or ADR Block -> Re-Plan">
+            <rect class="card-box" x="1260" y="796" width="460" height="204" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="2" />
+            <text x="1490" y="830" text-anchor="middle" font-size="15" font-weight="800" fill="#065F46">Release &amp; Spec Verification Gate</text>
+            <text x="1490" y="856" text-anchor="middle" font-size="12.5" font-weight="600" fill="#047857">Orchestrator-only authority (subagents cannot self-verify)</text>
+            <text x="1490" y="882" text-anchor="middle" font-size="12" fill="#047857">All L1–L5 checks observed passing after final integration edit</text>
+            <text x="1490" y="902" text-anchor="middle" font-size="12" fill="#047857">10-point UI DoD + WCAG AA + zero console/404 errors</text>
+            <line x1="1300" y1="924" x2="1680" y2="924" stroke="#A7F3D0" stroke-width="1" />
+            <text x="1490" y="950" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065F46">PASS → Mark Notion Verified &amp; close baseline defects</text>
+            <text x="1490" y="972" text-anchor="middle" font-size="12.5" font-weight="700" fill="#B45309">2× FAIL / ADR Block → Trigger Re-Plan (enter_plan_mode)</text>
+          </g>
+        </g>
+
+        <!-- ================= CONNECTORS (ROUTED STRICTLY IN DEDICATED GUTTERS) ================= -->
+        <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+          <!-- 1. SOLID SLATE: CONTROL & WRITES -->
+          <g class="flow-item" data-groups="all control">
+            <!-- Human Owner <-> Planner (inside 74px gap: 196..270) -->
+            <path d="M 196 178 L 270 178" fill="none" stroke="#334155" stroke-width="1.6" marker-start="url(#arrow-control)" marker-end="url(#arrow-control)" />
+            <rect x="209" y="169" width="48" height="18" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.8" />
+            <text x="233" y="182" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">1 ADRs</text>
+
+            <!-- Planner -> Execution Model (inside 74px gap: 432..506) -->
+            <path d="M 432 178 L 506 178" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow-control)" />
+            <rect x="445" y="169" width="48" height="18" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.8" />
+            <text x="469" y="182" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">2 Plan</text>
+
+            <!-- Execution Model -> Parallel Subagents (inside 74px gap: 668..742) -->
+            <path d="M 668 178 L 742 178" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow-control)" />
+            <rect x="680" y="169" width="50" height="18" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.8" />
+            <text x="705" y="182" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">3 Briefs</text>
+
+            <!-- Execution Model -> Stage-0 Freeze, Control Plane, Model Routing (via Gutter 1 y=244 -> left edge x=374 -> y=314 bus below Zone 3 subtitle) -->
+            <path d="M 587 206 L 587 244 L 374 244 L 374 314 L 1011 314" fill="none" stroke="#334155" stroke-width="1.5" />
+            <path d="M 496 314 L 496 322" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow-control)" />
+            <path d="M 754 314 L 754 322" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow-control)" />
+            <path d="M 1011 314 L 1011 322" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow-control)" />
+            <path d="M 823 206 L 823 244 L 587 244" fill="none" stroke="#334155" stroke-width="1.5" />
+
+            <!-- Stage-0 Interface Freeze -> Frozen Shared Contracts (via Left Vertical Gutter x=318 -> y=666) -->
+            <path d="M 384 365 L 318 365 L 318 666 L 400 666" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow-control)" />
+            <rect x="278" y="458" width="80" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8" />
+            <text x="318" y="471" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">Freeze API</text>
+
+            <!-- Delegation Control Plane -> 4 Disjoint Code Slices (via vertical channel x=877 -> bus y=846 below Zone 5 subtitle) -->
+            <path d="M 866 365 L 877 365 L 877 846" fill="none" stroke="#334155" stroke-width="1.6" />
+            <path d="M 167 846 L 995 846" fill="none" stroke="#334155" stroke-width="1.6" />
+            <path d="M 167 846 L 167 862" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow-control)" />
+            <path d="M 443 846 L 443 862" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow-control)" />
+            <path d="M 719 846 L 719 862" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow-control)" />
+            <path d="M 995 846 L 995 862" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow-control)" />
+            <rect x="795" y="764" width="164" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8" />
+            <text x="877" y="777" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">4 Write owned files only</text>
+
+            <!-- Re-Plan & Escalation -> Planner / Architect (via internal col gutter x=625 -> Gutter 1 y=230 -> x=366) -->
+            <path d="M 642 489 L 625 489 L 625 230 L 366 230 L 366 206" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow-control)" />
+            <rect x="408" y="221" width="108" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8" />
+            <text x="462" y="234" text-anchor="middle" font-size="12" font-weight="600" fill="#B45309">Re-plan trigger</text>
+
+            <!-- Spec Reconciliation -> Requirements Registry (via dedicated lane y=555 -> Left Gutter x=342 -> y=424) -->
+            <path d="M 1011 526 L 1011 555 L 342 555 L 342 424 L 256 424" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow-control)" />
+            <rect x="866" y="546" width="114" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8" />
+            <text x="923" y="559" text-anchor="middle" font-size="12" font-weight="600" fill="#065F46">7 Mark Verified</text>
+          </g>
+
+          <!-- 2. VERIFICATION FLOWS (SLICES -> PIPELINE -> GATE -> RECONCILIATION) -->
+          <g class="flow-item" data-groups="all control verify">
+            <!-- Code Slices -> 5-Layer Verification Pipeline (via Right Vertical Gutter x=1192) -->
+            <path d="M 1122 932 L 1192 932 L 1192 438 L 1260 438" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow-control)" />
+            <rect x="1154" y="814" width="76" height="18" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8" />
+            <text x="1192" y="827" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">5 Verify</text>
+
+            <!-- Pipeline -> Release Gate (in gap y=750..796) -->
+            <path d="M 1490 750 L 1490 796" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-gate)" />
+            <rect x="1444" y="764" width="92" height="18" rx="4" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="0.8" />
+            <text x="1490" y="777" text-anchor="middle" font-size="12" font-weight="700" fill="#065F46">Gate input</text>
+
+            <!-- Release Gate -> Spec Reconciliation (via x=1222 -> y=485) -->
+            <path d="M 1260 860 L 1222 860 L 1222 485 L 1122 485" fill="none" stroke="#059669" stroke-width="1.7" marker-end="url(#arrow-gate)" />
+            <rect x="1148" y="476" width="90" height="18" rx="4" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="0.8" />
+            <text x="1193" y="489" text-anchor="middle" font-size="12" font-weight="700" fill="#065F46">6 Gate PASS</text>
+
+            <!-- Release Gate -> Re-Plan & Escalation (2x Fail via dedicated lane y=569 -> x=754 -> y=526) -->
+            <path d="M 1260 956 L 1162 956 L 1162 569 L 754 569 L 754 526" fill="none" stroke="#D97706" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrow-design)" />
+            <rect x="1156" y="947" width="72" height="18" rx="4" fill="#FFFFFF" stroke="#FED7AA" stroke-width="0.8" />
+            <text x="1192" y="960" text-anchor="middle" font-size="12" font-weight="700" fill="#B45309">2× Fail</text>
+          </g>
+
+          <!-- 3. DOTTED BLUE: READS & OBSERVATIONS -->
+          <g class="flow-item" data-groups="all read">
+            <!-- Notion Spec Hub & ADR Log -> Planner (via Left Gutter x=294 -> Gutter 1 y=256 -> x=336) -->
+            <path d="M 256 350 L 294 350 L 294 256 L 336 256 L 336 206" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-dasharray="3,4" marker-end="url(#arrow-read)" />
+            <path d="M 256 498 L 294 498 L 294 350" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-dasharray="3,4" />
+            <rect x="274" y="318" width="84" height="18" rx="4" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="0.8" />
+            <text x="316" y="331" text-anchor="middle" font-size="12" font-weight="600" fill="#1D4ED8">Read specs</text>
+
+            <!-- Local Workspace Slices -> Planner (Read-only audit via far-left rail x=12 -> y=230 -> x=316) -->
+            <path d="M 40 932 L 12 932 L 12 230 L 316 230 L 316 206" fill="none" stroke="#3B82F6" stroke-width="1.4" stroke-dasharray="3,4" marker-end="url(#arrow-read)" />
+            <path d="M 12 178 L 40 178" fill="none" stroke="#3B82F6" stroke-width="1.4" stroke-dasharray="3,4" marker-end="url(#arrow-read)" />
+            <rect x="34" y="221" width="110" height="18" rx="4" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="0.8" />
+            <text x="89" y="234" text-anchor="middle" font-size="12" font-weight="600" fill="#1D4ED8">Read-only audit</text>
+
+            <!-- Browser E2E Agent -> L5 Browser E2E & Local Stack Runtime (via Gutter 1 y=256 -> Right Gutter x=1162) -->
+            <path d="M 1038 206 L 1038 256 L 1162 256 L 1162 536 L 1276 536" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-dasharray="3,4" marker-end="url(#arrow-read)" />
+            <path d="M 1162 536 L 1162 669 L 1106 669" fill="none" stroke="#3B82F6" stroke-width="1.4" stroke-dasharray="3,4" marker-end="url(#arrow-read)" />
+            <rect x="1150" y="344" width="84" height="18" rx="4" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="0.8" />
+            <text x="1192" y="357" text-anchor="middle" font-size="12" font-weight="600" fill="#1D4ED8">Probe E2E</text>
+
+            <!-- L5 Browser E2E -> BROWSER_HOST_FACTS -->
+            <path d="M 1490 588 L 1490 624" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-dasharray="3,4" marker-end="url(#arrow-read)" />
+
+            <!-- Staged Design Refs -> L5 Browser E2E (via bottom of purple sub-zone y=721 -> x=1222 -> y=560) -->
+            <path d="M 754 710 L 754 721 L 1222 721 L 1222 560 L 1276 560" fill="none" stroke="#3B82F6" stroke-width="1.4" stroke-dasharray="3,4" marker-end="url(#arrow-read)" />
+            <rect x="1156" y="656" width="72" height="18" rx="4" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="0.8" />
+            <text x="1192" y="669" text-anchor="middle" font-size="12" font-weight="600" fill="#1D4ED8">Ref diff</text>
+          </g>
+
+          <!-- 4. DASHED ORANGE: DESIGN (JUICE-1 & SKILLS) + PARALLEL WORKFLOW FAN-OUT -->
+          <g class="flow-item" data-groups="all design">
+            <!-- Juice-1 MCP & UI/UX Skills <-> 4-Stage Design Pipeline (via Left Gutter x=342 -> y=485) -->
+            <path d="M 256 597 L 342 597 L 342 485 L 384 485" fill="none" stroke="#EA580C" stroke-width="1.6" stroke-dasharray="6,4" marker-start="url(#arrow-design)" marker-end="url(#arrow-design)" />
+            <path d="M 256 691 L 342 691 L 342 597" fill="none" stroke="#EA580C" stroke-width="1.6" stroke-dasharray="6,4" />
+            <rect x="276" y="614" width="84" height="18" rx="4" fill="#FFFFFF" stroke="#FED7AA" stroke-width="0.8" />
+            <text x="318" y="627" text-anchor="middle" font-size="12" font-weight="600" fill="#C2410C">D1 / D2 / D4</text>
+
+            <!-- 4-Stage Design Pipeline -> Staged Design Refs (via dedicated lane y=540 -> x=754 -> y=628) -->
+            <path d="M 496 526 L 496 540 L 754 540 L 754 628" fill="none" stroke="#EA580C" stroke-width="1.6" stroke-dasharray="6,4" marker-end="url(#arrow-design)" />
+            <rect x="546" y="531" width="128" height="18" rx="4" fill="#FFFFFF" stroke="#FED7AA" stroke-width="0.8" />
+            <text x="610" y="544" text-anchor="middle" font-size="12" font-weight="600" fill="#C2410C">Stage D2 refs</text>
+
+            <!-- Execution Model -> Programmatic Fan-Out & Teams (via top arch rail y=82 -> x=1192 -> y=189 left side of Fan-Out card) -->
+            <path d="M 610 150 L 610 82 L 1192 82 L 1192 189 L 1260 189" fill="none" stroke="#EA580C" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow-design)" />
+            <rect x="860" y="73" width="118" height="18" rx="4" fill="#FFFFFF" stroke="#FED7AA" stroke-width="0.8" />
+            <text x="919" y="86" text-anchor="middle" font-size="12" font-weight="600" fill="#C2410C">Parallel fan-out</text>
+          </g>
+        </g>
+
+        <!-- ================= LEGEND & INVARIANTS (ZONE 6) ================= -->
+        <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+          <!-- Line swatches -->
+          <line x1="40" y1="1084" x2="72" y2="1084" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow-control)" />
+          <text x="80" y="1088" font-size="12" font-weight="600" fill="#334155">Control / Writes</text>
+
+          <line x1="204" y1="1084" x2="236" y2="1084" stroke="#3B82F6" stroke-width="1.8" stroke-dasharray="3,4" marker-end="url(#arrow-read)" />
+          <text x="244" y="1088" font-size="12" font-weight="600" fill="#1D4ED8">Reads / Evidence</text>
+
+          <line x1="382" y1="1084" x2="414" y2="1084" stroke="#EA580C" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-design)" />
+          <text x="422" y="1088" font-size="12" font-weight="600" fill="#C2410C">Design MCP (Juice-1) / Fan-Out</text>
+
+          <line x1="636" y1="1084" x2="668" y2="1084" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-gate)" />
+          <text x="676" y="1088" font-size="12" font-weight="600" fill="#065F46">Verification Gate Pass</text>
+
+          <!-- Color swatches -->
+          <rect x="854" y="1076" width="16" height="14" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2" />
+          <text x="876" y="1088" font-size="12" font-weight="600" fill="#78350F">Roles</text>
+
+          <rect x="934" y="1076" width="16" height="14" rx="3" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.2" />
+          <text x="956" y="1088" font-size="12" font-weight="600" fill="#1E3A8A">Specs &amp; Tests</text>
+
+          <rect x="1064" y="1076" width="16" height="14" rx="3" fill="#ECFDF5" stroke="#10B981" stroke-width="1.2" />
+          <text x="1086" y="1088" font-size="12" font-weight="600" fill="#065F46">Runtime &amp; Gate</text>
+
+          <rect x="1202" y="1076" width="16" height="14" rx="3" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.2" />
+          <text x="1224" y="1088" font-size="12" font-weight="600" fill="#4C1D95">Slices &amp; Artifacts</text>
+
+          <rect x="1352" y="1076" width="16" height="14" rx="3" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.2" stroke-dasharray="4,2" />
+          <text x="1374" y="1088" font-size="12" font-weight="600" fill="#9A3412">External MCP / Skills / Fan-Out</text>
+
+          <!-- Key Invariants -->
+          <text x="40" y="1112" font-size="12" fill="#475569">1. Notion defines product intent; Needs Decision ADRs block guessed implementation.  2. Stage-0 freezes shared DTO/type contracts before parallel Slice A–D subagents edit files.</text>
+          <text x="40" y="1129" font-size="12" fill="#475569">3. Juice-1 runs strictly in Stage D2 (HTML/CSS refs in scratch/), never writing src/.  4. Routine subagents &amp; E2E default to flash (pro/inherit complex-only); only the Orchestrator marks Verified.</text>
+        </g>
+      </svg>
