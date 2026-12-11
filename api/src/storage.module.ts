@@ -2,6 +2,7 @@ import { Body, Controller, Get, Headers, HttpCode, Module, Param, Put, Query, Re
 import type { Response } from 'express';
 import { LocalThumbnailStorage } from './local-storage';
 import { THUMBNAIL_STORAGE } from './storage';
+import { createThumbnailStorage } from './storage-factory';
 
 interface Ticket { expires: string; format: string; signature: string }
 
@@ -26,7 +27,10 @@ class LocalThumbnailController {
 
 @Module({
   controllers: [LocalThumbnailController],
-  providers: [LocalThumbnailStorage, { provide: THUMBNAIL_STORAGE, useExisting: LocalThumbnailStorage }],
+  providers: [
+    LocalThumbnailStorage,
+    { provide: THUMBNAIL_STORAGE, useFactory: () => createThumbnailStorage() },
+  ],
   exports: [THUMBNAIL_STORAGE],
 })
 export class StorageModule {}

@@ -1,6 +1,7 @@
 import axios from 'axios';
 
 import { auth } from '@/auth';
+import { API_BASE_URL, resolveApiUrl } from '@/config';
 import type {
   CvType,
   PaginatedResponse,
@@ -14,7 +15,7 @@ export const CV_BUILDER_TEMPLATE_API_PREFIX = `${CV_BUILDER_API_PREFIX}/cv-templ
 export const CV_BUILDER_CV_API_PREFIX = `${CV_BUILDER_API_PREFIX}/cvs`;
 export const CV_BUILDER_SHARE_API_PREFIX = `${CV_BUILDER_API_PREFIX}/shares`;
 
-const cvBuilderApi = axios.create();
+const cvBuilderApi = axios.create({ baseURL: API_BASE_URL });
 
 cvBuilderApi.interceptors.request.use(
   (config) => {
@@ -79,7 +80,7 @@ export async function getCvTemplatesThumbnail(templateId: string) {
   const response = await cvBuilderApi.get<{ downloadUrl: string }>(
     `${CV_BUILDER_TEMPLATE_API_PREFIX}/${templateId}/thumbnail/download-url`,
   );
-  return response.data.downloadUrl;
+  return resolveApiUrl(response.data.downloadUrl);
 }
 
 export async function getMyCvs(page = 1, pageSize = 12) {
@@ -120,7 +121,7 @@ export async function getCvThumbnailDownloadUrl(cvId: string) {
   const response = await cvBuilderApi.get<{ downloadUrl: string }>(
     `${CV_BUILDER_CV_API_PREFIX}/${cvId}/thumbnail/download-url`,
   );
-  return response.data.downloadUrl;
+  return resolveApiUrl(response.data.downloadUrl);
 }
 
 export async function createCvThumbnailUploadUrl(
@@ -131,7 +132,7 @@ export async function createCvThumbnailUploadUrl(
     `${CV_BUILDER_CV_API_PREFIX}/${cvId}/thumbnail/upload-url`,
     { contentType },
   );
-  return response.data.uploadUrl;
+  return resolveApiUrl(response.data.uploadUrl);
 }
 
 export async function uploadCvThumbnail(uploadUrl: string, thumbnail: Blob) {
@@ -153,7 +154,7 @@ export async function getCvPhotoDownloadUrl(cvId: string) {
   const response = await cvBuilderApi.get<{ downloadUrl: string }>(
     `${CV_BUILDER_CV_API_PREFIX}/${cvId}/photo/download-url`,
   );
-  return response.data.downloadUrl;
+  return resolveApiUrl(response.data.downloadUrl);
 }
 
 export async function createCvPhotoUploadUrl(
@@ -164,7 +165,7 @@ export async function createCvPhotoUploadUrl(
     `${CV_BUILDER_CV_API_PREFIX}/${cvId}/photo/upload-url`,
     { contentType },
   );
-  return response.data.uploadUrl;
+  return resolveApiUrl(response.data.uploadUrl);
 }
 
 export async function uploadCvPhoto(uploadUrl: string, photo: Blob) {
@@ -200,7 +201,7 @@ export async function revokeCvShare(cvId: string) {
 
 export async function getSharedCvPreview(token: string) {
   const response = await axios.get<SharePreviewResponse>(
-    `${CV_BUILDER_SHARE_API_PREFIX}/${encodeURIComponent(token)}`,
+    resolveApiUrl(`${CV_BUILDER_SHARE_API_PREFIX}/${encodeURIComponent(token)}`),
   );
   return response.data;
 }

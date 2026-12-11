@@ -6,10 +6,21 @@ import type { ThumbnailStorage } from './storage';
 
 const formats = ['image/jpeg', 'image/png', 'image/webp'];
 
+function deriveSigningSecret(): Buffer {
+  const secret = process.env.STORAGE_SIGNING_SECRET?.trim()
+    ? process.env.STORAGE_SIGNING_SECRET
+    : process.env.AUTH_SECRET?.trim()
+      ? process.env.AUTH_SECRET
+      : '';
+  return secret
+    ? createHash('sha256').update(secret).digest()
+    : randomBytes(32);
+}
+
 // File names are hashes of object keys. The first byte records the image format.
 @Injectable()
 export class LocalThumbnailStorage implements ThumbnailStorage {
-  private readonly secret = randomBytes(32);
+  private readonly secret = deriveSigningSecret();
   private readonly directory = resolve(process.env.THUMBNAIL_DIR || join(__dirname, '../.local/thumbnails'));
 
   private id(key: string) { return createHash('sha256').update(key).digest('hex'); }
