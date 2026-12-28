@@ -413,7 +413,17 @@ export class DocumentTextExtractor {
       }
 
       case '.pdf': {
-        const parsed = await pdfParse(file.buffer);
+        let parsed: { text?: string };
+        try {
+          parsed = await pdfParse(file.buffer);
+        } catch (error) {
+          if (error instanceof UnprocessableEntityException) {
+            throw error;
+          }
+          throw new UnprocessableEntityException(
+            'Could not read this PDF file. Please upload a valid text-based PDF, DOCX, or PNG/JPG image.',
+          );
+        }
         const text = normalizeTextOutput(parsed.text ?? '');
         if (text.replace(/\s+/g, '').length < 40) {
           throw new UnprocessableEntityException(

@@ -84,7 +84,7 @@ function buildBlankPdfBuffer() {
     '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
     '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
     '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>\nendobj\n',
-    '4 0 obj\n<< /Length 0 >>\nstream\n\nendstream\nendobj\n',
+    '4 0 obj\n<< /Length 0 >>\nstream\nendstream\nendobj\n',
   ];
   let pdf = '%PDF-1.4\n';
   const offsets = [0];
