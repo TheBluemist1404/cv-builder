@@ -11,6 +11,7 @@ import {
   useDeleteSavedTemplate,
   useDuplicateCv,
   useGetMyCvs,
+  useImportCv,
   useSavedTemplates,
   useUpdateCv,
 } from '@/hooks/cv-builder';
@@ -22,6 +23,7 @@ import { useExportCvPdf } from '@/hooks/cv-builder/use-export-cv-pdf';
 
 import Button from '../components/button';
 import CreateCvDialog from '../components/create-cv-dialog';
+import { getImportErrorMessage } from '../components/create-cv-import-utils';
 import MyCV from '../components/my-cv';
 import MyTemplate from '../components/my-template';
 import { fillCvTemplate } from '../editor/document/utils/fill-cv-template';
@@ -48,6 +50,7 @@ export default function Library() {
   const savedTemplates = savedTemplatesResponse?.items ?? [];
   const totalSavedTemplates = savedTemplatesResponse?.total ?? 0;
   const createCvMutation = useCreateCv();
+  const importCvMutation = useImportCv();
   const duplicateCvMutation = useDuplicateCv();
   const deleteCvMutation = useDeleteCv();
   const updateCvMutation = useUpdateCv();
@@ -79,6 +82,28 @@ export default function Library() {
       navigate({ to: '/editor/$cv-id', params: { 'cv-id': newCv.id } });
     } catch {
       toast.error('Failed to create CV from template. Please try again.');
+    }
+  }
+
+  async function handleImportCv({
+    templateId,
+    file,
+  }: {
+    templateId: string;
+    file: File;
+  }) {
+    try {
+      const result = await importCvMutation.mutateAsync({ templateId, file });
+      setCreateDialogOpen(false);
+      toast.success('CV imported — review and edit your details in the editor.');
+      if (result.importMeta.warnings.length > 0) {
+        toast.info(result.importMeta.warnings[0]);
+      }
+      navigate({ to: '/editor/$cv-id', params: { 'cv-id': result.cv.id } });
+    } catch (error) {
+      const message = getImportErrorMessage(error);
+      toast.error(message);
+      throw new Error(message);
     }
   }
 
@@ -141,7 +166,7 @@ export default function Library() {
               <Button
                 variant="primary"
                 onClick={() => setCreateDialogOpen(true)}
-                isDisabled={createCvMutation.isPending}
+                isDisabled={createCvMutation.isPending || importCvMutation.isPending}
               >
                 <Plus className="size-4" aria-hidden="true" />
                 <span>New CV</span>
@@ -187,7 +212,7 @@ export default function Library() {
                   <Button
                     variant="primary"
                     onClick={() => setCreateDialogOpen(true)}
-                    isDisabled={createCvMutation.isPending}
+                    isDisabled={createCvMutation.isPending || importCvMutation.isPending}
                   >
                     <Plus className="size-4" aria-hidden="true" />
                     <span>New CV</span>
@@ -389,9 +414,10 @@ export default function Library() {
 
       <CreateCvDialog
         open={createDialogOpen}
-        isPending={createCvMutation.isPending}
+        isPending={createCvMutation.isPending || importCvMutation.isPending}
         onClose={() => setCreateDialogOpen(false)}
         onCreateBlank={handleCreateCvFromTemplate}
+        onCreateFromImport={handleImportCv}
       />
     </div>
   );

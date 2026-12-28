@@ -2,6 +2,7 @@ import axios from 'axios';
 
 import type {
   CvType,
+  ImportCvResponse,
   PaginatedResponse,
   TemplateType,
 } from '@/types/cv-builder';
@@ -86,6 +87,21 @@ export async function getMyCvs(page = 1, pageSize = 12, q?: string) {
 export async function duplicateCv(cvId: string) {
   const response = await cvBuilderApi.post<CvType>(
     `${CV_BUILDER_CV_API_PREFIX}/${cvId}/duplicate`,
+  );
+  return response.data;
+}
+
+export async function importCvFromDocument(
+  templateId: string,
+  file: File,
+): Promise<ImportCvResponse> {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('templateId', templateId);
+  const response = await cvBuilderApi.post<ImportCvResponse>(
+    `${CV_BUILDER_CV_API_PREFIX}/import`,
+    formData,
+    { timeout: 60_000 },
   );
   return response.data;
 }

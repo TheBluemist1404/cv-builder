@@ -1,3 +1,5 @@
+import axios from 'axios';
+
 export const CV_IMPORT_MAX_BYTES = 15 * 1024 * 1024;
 
 export const CV_IMPORT_EXTENSIONS = [
@@ -100,4 +102,24 @@ export function validateImportDocumentFile(file: {
   }
 
   return null;
+}
+
+export function getImportErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const serverMessage = (
+      error.response?.data as { message?: string | string[] } | undefined
+    )?.message;
+    if (Array.isArray(serverMessage) && serverMessage.length > 0) {
+      return serverMessage.join('. ');
+    }
+    if (typeof serverMessage === 'string' && serverMessage.trim()) {
+      return serverMessage.trim();
+    }
+  }
+
+  if (error instanceof Error && error.message.trim()) {
+    return error.message.trim();
+  }
+
+  return 'Failed to import CV. Please try again.';
 }

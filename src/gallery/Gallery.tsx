@@ -13,10 +13,12 @@ import {
 import {
   useCreateCv,
   useGetAllTemplates,
+  useImportCv,
   useSavedTemplates,
 } from '@/hooks/cv-builder';
 
 import CreateCvDialog from '@/cv/components/create-cv-dialog';
+import { getImportErrorMessage } from '@/cv/components/create-cv-import-utils';
 import Template from './components/template';
 
 interface TabDefinition {
@@ -52,6 +54,7 @@ export default function Gallery() {
   });
   const { data: savedTemplatesResponse } = useSavedTemplates(1, 100);
   const createCvMutation = useCreateCv();
+  const importCvMutation = useImportCv();
   const templates = useMemo(
     () => templatesResponse?.items ?? [],
     [templatesResponse?.items],
@@ -110,6 +113,28 @@ export default function Gallery() {
     }
   }
 
+  async function handleImportCv({
+    templateId,
+    file,
+  }: {
+    templateId: string;
+    file: File;
+  }) {
+    try {
+      const result = await importCvMutation.mutateAsync({ templateId, file });
+      setCreateDialogOpen(false);
+      toast.success('CV imported — review and edit your details in the editor.');
+      if (result.importMeta.warnings.length > 0) {
+        toast.info(result.importMeta.warnings[0]);
+      }
+      navigate({ to: '/editor/$cv-id', params: { 'cv-id': result.cv.id } });
+    } catch (error) {
+      const message = getImportErrorMessage(error);
+      toast.error(message);
+      throw new Error(message);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-ground">
       <Navigation />
@@ -157,11 +182,11 @@ export default function Gallery() {
             </div>
             <button
               type="button"
-              disabled={createCvMutation.isPending}
+              disabled={createCvMutation.isPending || importCvMutation.isPending}
               onClick={() => setCreateDialogOpen(true)}
               className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-white transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-darken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-btn-disabled disabled:text-tertiary"
             >
-              {createCvMutation.isPending ? (
+              {createCvMutation.isPending || importCvMutation.isPending ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               ) : (
                 <Plus className="size-4" aria-hidden="true" />
@@ -258,9 +283,10 @@ export default function Gallery() {
 
       <CreateCvDialog
         open={createDialogOpen}
-        isPending={createCvMutation.isPending}
+        isPending={createCvMutation.isPending || importCvMutation.isPending}
         onClose={() => setCreateDialogOpen(false)}
         onCreateBlank={handleCreateCvFromTemplate}
+        onCreateFromImport={handleImportCv}
       />
     </div>
   );

@@ -105,3 +105,16 @@ export type PaginatedResponse<T> = {
   pageSize: number;
   tagCounts?: Record<string, number>;
 };
+
+export interface CvImportMeta {
+  sourceFormat: string;
+  textExtractor: string;
+  parserEngine: 'heuristic' | 'ollama';
+  model?: string;
+  warnings: string[];
+}
+
+export interface ImportCvResponse {
+  cv: CvType;
+  importMeta: CvImportMeta;
+}

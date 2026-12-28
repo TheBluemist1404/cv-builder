@@ -1,4 +1,19 @@
-import { UseGuards, Body, Controller, Get, Patch, Post, Delete, Param, Put, Query } from '@nestjs/common';
+import {
+  UseGuards,
+  Body,
+  Controller,
+  Get,
+  Patch,
+  Post,
+  Delete,
+  Param,
+  Put,
+  Query,
+  Optional,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { plainToInstance } from 'class-transformer';
 import { Types } from 'mongoose';
 import { AuthGuard, Identity, User } from '../../auth';
@@ -14,12 +29,20 @@ import {
   ThumbnailUploadRequestDto,
   ThumbnailUploadUrlResponseDto,
 } from '../dtos';
+import {
+  CvImportService,
+  MAX_IMPORT_FILE_BYTES,
+  type CvImportResponse,
+} from '../import';
 import { CvService } from '../services/cv.service';
 
 @UseGuards(AuthGuard)
 @Controller('cv-builder/cvs')
 export class CvController {
-  constructor(private readonly cvService: CvService) {}
+  constructor(
+    private readonly cvService: CvService,
+    @Optional() private readonly cvImportService?: CvImportService,
+  ) {}
 
   @Get('me')
   async getAllUserCvs(
@@ -62,6 +85,35 @@ export class CvController {
     return plainToInstance(CVResponseDto, newCv, {
       excludeExtraneousValues: true,
     });
+  }
+
+  @Post('import')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_IMPORT_FILE_BYTES },
+    }),
+  )
+  async importCv(
+    @UploadedFile() file: Express.Multer.File,
+    @Body('templateId') templateId: string | undefined,
+    @User() user: Identity,
+  ): Promise<CvImportResponse<CVResponseDto>> {
+    if (!this.cvImportService) {
+      throw new Error('CvImportService is not configured.');
+    }
+
+    const result = await this.cvImportService.importCvFromFile(
+      file,
+      user.userId,
+      templateId,
+    );
+
+    return {
+      cv: plainToInstance(CVResponseDto, result.cv, {
+        excludeExtraneousValues: true,
+      }),
+      importMeta: result.importMeta,
+    };
   }
 
   @Put(':id/thumbnail/upload-url')

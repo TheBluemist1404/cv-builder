@@ -34,6 +34,7 @@ export { useGetCvThumbnail } from './use-get-cv-thumbnail';
 export { useGetCvTemplateById } from './use-get-cv-template';
 export { useGetCvTemplateThumbnail } from './use-get-cv-template-thumbnail';
 export { useGetMyCvs } from './use-get-my-cvs';
+export { useImportCv } from './use-import-cv';
 export { useSaveTemplate } from './use-save-template';
 export { useSavedTemplates } from './use-saved-templates';
 export { useUpdateCv } from './use-update-cv';

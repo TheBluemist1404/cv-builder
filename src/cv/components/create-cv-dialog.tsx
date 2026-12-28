@@ -22,7 +22,6 @@ import {
   type DragEvent,
   type FormEvent,
 } from 'react';
-import { toast } from 'react-toastify';
 import { useDebounceValue } from 'usehooks-ts';
 
 import {
@@ -162,6 +161,7 @@ export default function CreateCvDialog({
   const [mode, setMode] = useState<CreateCvMode>('scratch');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState('');
+  const [submitError, setSubmitError] = useState('');
   const [isDragging, setIsDragging] = useState(false);
 
   const [templateSearch, setTemplateSearch] = useState('');
@@ -213,6 +213,7 @@ export default function CreateCvDialog({
     setMode('scratch');
     setSelectedFile(null);
     setFileError('');
+    setSubmitError('');
     setIsDragging(false);
     setTemplateSearch('');
     setTemplateTag(CATEGORY_TABS[0].id);
@@ -254,6 +255,7 @@ export default function CreateCvDialog({
 
   function handleIncomingFile(file: File | undefined) {
     if (!file) return;
+    setSubmitError('');
     const validationError = validateImportDocumentFile(file);
     if (validationError) {
       setSelectedFile(null);
@@ -271,6 +273,7 @@ export default function CreateCvDialog({
   function handleRemoveFile() {
     setSelectedFile(null);
     setFileError('');
+    setSubmitError('');
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -300,6 +303,7 @@ export default function CreateCvDialog({
     event.preventDefault();
     if (isPending) return;
 
+    setSubmitError('');
     const templateId = selectedTemplate.id || DEFAULT_TEMPLATE_ID;
 
     if (mode === 'scratch') {
@@ -309,14 +313,20 @@ export default function CreateCvDialog({
 
     if (!selectedFile || fileError) return;
 
-    if (onCreateFromImport) {
-      await onCreateFromImport({ templateId, file: selectedFile });
+    if (!onCreateFromImport) {
+      setSubmitError('Import is unavailable right now. Please try again.');
       return;
     }
 
-    toast.info(
-      'AI import is not connected yet — switch to "Start from scratch" to create a blank CV now.',
-    );
+    try {
+      await onCreateFromImport({ templateId, file: selectedFile });
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message.trim()
+          ? error.message.trim()
+          : 'Failed to import CV. Please try again.';
+      setSubmitError(message);
+    }
   }
 
   const isSubmitDisabled =
@@ -653,6 +663,7 @@ export default function CreateCvDialog({
                 onClick={() => {
                   setMode('scratch');
                   setFileError('');
+                  setSubmitError('');
                 }}
                 className={`flex flex-col items-start gap-2 rounded-lg border p-3.5 text-left transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60 ${
                   mode === 'scratch'
@@ -690,7 +701,10 @@ export default function CreateCvDialog({
                 role="radio"
                 aria-checked={mode === 'import'}
                 disabled={isPending}
-                onClick={() => setMode('import')}
+                onClick={() => {
+                  setMode('import');
+                  setSubmitError('');
+                }}
                 className={`flex flex-col items-start gap-2 rounded-lg border p-3.5 text-left transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60 ${
                   mode === 'import'
                     ? 'border-primary bg-primary-white ring-1 ring-primary'
@@ -723,7 +737,7 @@ export default function CreateCvDialog({
                     Import existing CV
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed text-tertiary">
-                    Upload an existing CV (PDF, Word, LaTeX, Markdown, text, or image) to prefill with AI.
+                    Upload a PDF, Word, LaTeX, Markdown, text, or image CV to extract and prefill your details.
                   </p>
                 </div>
               </button>
@@ -842,11 +856,24 @@ export default function CreateCvDialog({
                 )}
 
                 <p className="rounded-md border border-line bg-ground px-3 py-2 text-xs leading-relaxed text-tertiary">
-                  AI parsing will be connected next. Selecting a file prepares the import flow; switch to Start from scratch to create a blank CV right away.
+                  Extracts your details locally into the selected template. You can review and edit every field right after.
                 </p>
               </div>
             )}
           </fieldset>
+
+          {submitError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-md border border-red/35 bg-red/10 px-3 py-2.5 text-xs text-default-text"
+            >
+              <AlertCircle
+                className="mt-0.5 size-4 shrink-0 text-red"
+                aria-hidden="true"
+              />
+              <span>{submitError}</span>
+            </div>
+          )}
 
           {/* Footer actions */}
           <div className="flex items-center justify-end gap-2.5 border-t border-line pt-4">
@@ -869,7 +896,9 @@ export default function CreateCvDialog({
               )}
               <span>
                 {isPending
-                  ? 'Creating…'
+                  ? mode === 'import'
+                    ? 'Importing & parsing…'
+                    : 'Creating…'
                   : mode === 'import'
                     ? 'Import & create CV'
                     : 'Create CV'}
