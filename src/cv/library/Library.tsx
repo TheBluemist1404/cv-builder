@@ -21,6 +21,7 @@ import {
 import { useExportCvPdf } from '@/hooks/cv-builder/use-export-cv-pdf';
 
 import Button from '../components/button';
+import CreateCvDialog from '../components/create-cv-dialog';
 import MyCV from '../components/my-cv';
 import MyTemplate from '../components/my-template';
 import { fillCvTemplate } from '../editor/document/utils/fill-cv-template';
@@ -33,6 +34,7 @@ export default function Library() {
   const [cvSearchQuery, setCvSearchQuery] = useState('');
   const [debouncedCvQuery] = useDebounceValue(cvSearchQuery, 200);
   const [savedTemplatePage, setSavedTemplatePage] = useState(1);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const {
     data: myCvsResponse,
     isPending: isMyCvsPending,
@@ -70,18 +72,10 @@ export default function Library() {
     }
   }, [savedTemplatePage, totalSavedTemplates]);
 
-  async function handleCreateDefaultCv() {
-    try {
-      const newCv = await createCvMutation.mutateAsync(undefined);
-      navigate({ to: '/editor/$cv-id', params: { 'cv-id': newCv.id } });
-    } catch {
-      toast.error('Failed to create a new CV. Please try again.');
-    }
-  }
-
   async function handleCreateCvFromTemplate(templateId: string) {
     try {
       const newCv = await createCvMutation.mutateAsync(templateId);
+      setCreateDialogOpen(false);
       navigate({ to: '/editor/$cv-id', params: { 'cv-id': newCv.id } });
     } catch {
       toast.error('Failed to create CV from template. Please try again.');
@@ -146,7 +140,7 @@ export default function Library() {
 
               <Button
                 variant="primary"
-                onClick={handleCreateDefaultCv}
+                onClick={() => setCreateDialogOpen(true)}
                 isDisabled={createCvMutation.isPending}
               >
                 <Plus className="size-4" aria-hidden="true" />
@@ -192,7 +186,7 @@ export default function Library() {
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                   <Button
                     variant="primary"
-                    onClick={handleCreateDefaultCv}
+                    onClick={() => setCreateDialogOpen(true)}
                     isDisabled={createCvMutation.isPending}
                   >
                     <Plus className="size-4" aria-hidden="true" />
@@ -392,6 +386,13 @@ export default function Library() {
           />
         </section>
       </main>
+
+      <CreateCvDialog
+        open={createDialogOpen}
+        isPending={createCvMutation.isPending}
+        onClose={() => setCreateDialogOpen(false)}
+        onCreateBlank={handleCreateCvFromTemplate}
+      />
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
   useSavedTemplates,
 } from '@/hooks/cv-builder';
 
+import CreateCvDialog from '@/cv/components/create-cv-dialog';
 import Template from './components/template';
 
 interface TabDefinition {
@@ -37,6 +38,7 @@ export default function Gallery() {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery] = useDebounceValue(searchQuery, 200);
   const [templatePage, setTemplatePage] = useState(1);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
   const pageSize = 20;
   const {
@@ -98,9 +100,10 @@ export default function Gallery() {
     setTemplatePage(1);
   }
 
-  async function handleCreateDefaultCv() {
+  async function handleCreateCvFromTemplate(templateId: string) {
     try {
-      const newCv = await createCvMutation.mutateAsync(undefined);
+      const newCv = await createCvMutation.mutateAsync(templateId);
+      setCreateDialogOpen(false);
       navigate({ to: '/editor/$cv-id', params: { 'cv-id': newCv.id } });
     } catch {
       toast.error('Failed to create a new CV. Please try again.');
@@ -155,7 +158,7 @@ export default function Gallery() {
             <button
               type="button"
               disabled={createCvMutation.isPending}
-              onClick={handleCreateDefaultCv}
+              onClick={() => setCreateDialogOpen(true)}
               className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-white transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-darken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-btn-disabled disabled:text-tertiary"
             >
               {createCvMutation.isPending ? (
@@ -252,6 +255,13 @@ export default function Gallery() {
           onPageChange={setTemplatePage}
         />
       </main>
+
+      <CreateCvDialog
+        open={createDialogOpen}
+        isPending={createCvMutation.isPending}
+        onClose={() => setCreateDialogOpen(false)}
+        onCreateBlank={handleCreateCvFromTemplate}
+      />
     </div>
   );
 }
