@@ -1,10 +1,14 @@
 import {
   AlertCircle,
+  ArrowLeft,
   Check,
+  ChevronLeft,
+  ChevronRight,
   FilePlus2,
   FileText,
   FileUp,
   Loader2,
+  Search,
   Sparkles,
   Upload,
   X,
@@ -19,6 +23,7 @@ import {
   type FormEvent,
 } from 'react';
 import { toast } from 'react-toastify';
+import { useDebounceValue } from 'usehooks-ts';
 
 import {
   DEFAULT_TEMPLATE_ID,
@@ -26,7 +31,7 @@ import {
   useGetCvTemplateThumbnail,
 } from '@/hooks/cv-builder';
 import type { TemplateType } from '@/types/cv-builder';
-import { ModalDialog } from '@/ui';
+import { ModalDialog, SegmentedControl, Spinner } from '@/ui';
 
 import {
   CV_IMPORT_ACCEPT,
@@ -36,6 +41,7 @@ import {
 } from './create-cv-import-utils';
 
 type CreateCvMode = 'scratch' | 'import';
+type DialogView = 'form' | 'pick-template';
 
 interface TemplateChoice {
   id: string;
@@ -43,6 +49,16 @@ interface TemplateChoice {
   tags?: string[];
   thumbnailKey?: string;
 }
+
+const PICKER_PAGE_SIZE = 6;
+
+const CATEGORY_TABS = [
+  { id: 'all-templates', label: 'All' },
+  { id: 'modern', label: 'Modern' },
+  { id: 'simple', label: 'Simple' },
+  { id: 'ats', label: 'ATS' },
+  { id: 'creative', label: 'Creative' },
+] as const;
 
 const FALLBACK_DEFAULT_TEMPLATE: TemplateChoice = {
   id: DEFAULT_TEMPLATE_ID,
@@ -56,14 +72,25 @@ function formatTagLabel(tag: string): string {
   return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 }
 
+function toTemplateChoice(item: TemplateType): TemplateChoice {
+  return {
+    id: item.id,
+    name: item.name,
+    tags: item.tags,
+    thumbnailKey: item.thumbnailKey,
+  };
+}
+
 function TemplateMiniPreview({
   templateId,
   thumbnailKey,
   name,
+  size = 'sm',
 }: {
   templateId: string;
   thumbnailKey?: string;
   name: string;
+  size?: 'sm' | 'md';
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const { data: thumbnailUrl } = useGetCvTemplateThumbnail(
@@ -75,8 +102,12 @@ function TemplateMiniPreview({
     setImageFailed(false);
   }, [thumbnailUrl]);
 
+  const widthClass = size === 'md' ? 'w-11' : 'w-9';
+
   return (
-    <div className="aspect-[210/297] w-9 shrink-0 overflow-hidden rounded-[3px] bg-white ring-1 ring-paper-ring">
+    <div
+      className={`aspect-[210/297] ${widthClass} shrink-0 overflow-hidden rounded-[3px] bg-white ring-1 ring-paper-ring`}
+    >
       {thumbnailUrl && !imageFailed ? (
         <img
           src={thumbnailUrl}
@@ -121,49 +152,105 @@ export default function CreateCvDialog({
   const templateLabelId = useId();
   const modeLabelId = useId();
   const fileInputId = useId();
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [selectedTemplateId, setSelectedTemplateId] =
-    useState(DEFAULT_TEMPLATE_ID);
+  const [view, setView] = useState<DialogView>('form');
+  const [selectedTemplate, setSelectedTemplate] = useState<TemplateChoice>(
+    FALLBACK_DEFAULT_TEMPLATE,
+  );
   const [mode, setMode] = useState<CreateCvMode>('scratch');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState('');
   const [isDragging, setIsDragging] = useState(false);
 
-  const { data: templatesResponse, isPending: isTemplatesPending } =
-    useGetAllTemplates(1, 50);
+  const [templateSearch, setTemplateSearch] = useState('');
+  const [debouncedSearch] = useDebounceValue(templateSearch, 200);
+  const [templateTag, setTemplateTag] = useState<string>(CATEGORY_TABS[0].id);
+  const [templatePage, setTemplatePage] = useState(1);
 
-  const templateChoices = useMemo<TemplateChoice[]>(() => {
-    const items: TemplateType[] = templatesResponse?.items ?? [];
-    if (items.length === 0) {
-      return [FALLBACK_DEFAULT_TEMPLATE];
+  const {
+    data: templatesResponse,
+    isPending: isTemplatesPending,
+    isFetching: isTemplatesFetching,
+    isPlaceholderData: isTemplatesPlaceholder,
+  } = useGetAllTemplates(templatePage, PICKER_PAGE_SIZE, {
+    q: debouncedSearch,
+    tag: templateTag,
+  });
+
+  const pickerItems = useMemo<TemplateChoice[]>(
+    () => (templatesResponse?.items ?? []).map(toTemplateChoice),
+    [templatesResponse?.items],
+  );
+  const totalTemplates = templatesResponse?.total ?? 0;
+  const serverTagCounts = templatesResponse?.tagCounts;
+  const totalPages = Math.max(1, Math.ceil(totalTemplates / PICKER_PAGE_SIZE));
+
+  // Hydrate the default fallback card with real thumbnail metadata once loaded
+  useEffect(() => {
+    const matched = (templatesResponse?.items ?? []).find(
+      (item) => item.id === selectedTemplate.id,
+    );
+    if (!matched) return;
+    if (
+      matched.thumbnailKey !== selectedTemplate.thumbnailKey ||
+      matched.name !== selectedTemplate.name
+    ) {
+      setSelectedTemplate(toTemplateChoice(matched));
     }
-
-    const mapped: TemplateChoice[] = items.map((item) => ({
-      id: item.id,
-      name: item.name,
-      tags: item.tags,
-      thumbnailKey: item.thumbnailKey,
-    }));
-
-    return [...mapped].sort((a, b) => {
-      if (a.id === DEFAULT_TEMPLATE_ID) return -1;
-      if (b.id === DEFAULT_TEMPLATE_ID) return 1;
-      return 0;
-    });
-  }, [templatesResponse?.items]);
+  }, [
+    selectedTemplate.id,
+    selectedTemplate.name,
+    selectedTemplate.thumbnailKey,
+    templatesResponse?.items,
+  ]);
 
   useEffect(() => {
     if (!open) return;
-    setSelectedTemplateId(DEFAULT_TEMPLATE_ID);
+    setView('form');
+    setSelectedTemplate(FALLBACK_DEFAULT_TEMPLATE);
     setMode('scratch');
     setSelectedFile(null);
     setFileError('');
     setIsDragging(false);
+    setTemplateSearch('');
+    setTemplateTag(CATEGORY_TABS[0].id);
+    setTemplatePage(1);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   }, [open]);
+
+  useEffect(() => {
+    if (view === 'pick-template') {
+      const raf = requestAnimationFrame(() => {
+        searchInputRef.current?.focus();
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [view]);
+
+  useEffect(() => {
+    if (!isTemplatesPlaceholder && templatePage > totalPages) {
+      setTemplatePage(totalPages);
+    }
+  }, [isTemplatesPlaceholder, templatePage, totalPages]);
+
+  const categoryOptions = useMemo(
+    () =>
+      CATEGORY_TABS.map((tab) => ({
+        id: tab.id,
+        label: tab.label,
+        count:
+          serverTagCounts && tab.id in serverTagCounts
+            ? serverTagCounts[tab.id]
+            : tab.id === 'all-templates'
+              ? serverTagCounts?.all
+              : undefined,
+      })),
+    [serverTagCounts],
+  );
 
   function handleIncomingFile(file: File | undefined) {
     if (!file) return;
@@ -198,11 +285,22 @@ export default function CreateCvDialog({
     handleIncomingFile(droppedFile);
   }
 
+  function handlePickTemplate(template: TemplateChoice) {
+    setSelectedTemplate(template);
+    setView('form');
+  }
+
+  function handleResetFilters() {
+    setTemplateSearch('');
+    setTemplateTag(CATEGORY_TABS[0].id);
+    setTemplatePage(1);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isPending) return;
 
-    const templateId = selectedTemplateId || DEFAULT_TEMPLATE_ID;
+    const templateId = selectedTemplate.id || DEFAULT_TEMPLATE_ID;
 
     if (mode === 'scratch') {
       await onCreateBlank(templateId);
@@ -223,41 +321,145 @@ export default function CreateCvDialog({
 
   const isSubmitDisabled =
     isPending || (mode === 'import' && (!selectedFile || Boolean(fileError)));
+  const isDefaultSelected = selectedTemplate.id === DEFAULT_TEMPLATE_ID;
+  const activeSearch = debouncedSearch.trim();
+  const hasFilters = Boolean(activeSearch || templateTag !== 'all-templates');
+  const rangeStart =
+    totalTemplates === 0 ? 0 : (templatePage - 1) * PICKER_PAGE_SIZE + 1;
+  const rangeEnd = Math.min(totalTemplates, templatePage * PICKER_PAGE_SIZE);
 
   return (
     <ModalDialog
       open={open}
       onClose={onClose}
-      title="Create a new CV"
-      description="Pick a layout template and choose whether to start blank or import an existing document."
+      title={view === 'pick-template' ? 'Choose a template' : 'Create a new CV'}
+      description={
+        view === 'pick-template'
+          ? 'Search by name or filter by category. Your selection applies to this new CV.'
+          : 'Pick a layout template and choose whether to start blank or import an existing document.'
+      }
       size="lg"
       disableClose={isPending}
     >
-      <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5">
-        <div className="max-h-[68vh] space-y-5 overflow-y-auto pr-1">
-          {/* Field 1: Template selection */}
-          <fieldset className="space-y-2.5">
-            <div className="flex items-baseline justify-between gap-2">
-              <legend
-                id={templateLabelId}
-                className="text-[13px] font-semibold text-tertiary"
-              >
-                1. Choose a template
-              </legend>
-              <span className="font-mono text-xs text-tertiary">
-                {isTemplatesPending
-                  ? 'Loading…'
-                  : `${templateChoices.length} ${templateChoices.length === 1 ? 'layout' : 'layouts'}`}
-              </span>
-            </div>
+      {view === 'pick-template' ? (
+        <div className="space-y-4">
+          {/* Search + Back */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setView('form')}
+              aria-label="Back to create CV form"
+              className="inline-flex h-10 shrink-0 items-center gap-1 rounded-md border border-line bg-white px-3 text-sm font-medium text-primary transition-colors duration-150 ease-out hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              <span>Back</span>
+            </button>
 
+            <div role="search" className="relative min-w-0 flex-1">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-primary-light"
+                aria-hidden="true"
+              />
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={templateSearch}
+                onChange={(event) => {
+                  setTemplateSearch(event.target.value);
+                  setTemplatePage(1);
+                }}
+                placeholder="Search templates by name or style..."
+                aria-label="Search templates"
+                className="h-10 w-full rounded-md border border-line-strong bg-white pl-9 pr-8 text-sm text-default-text placeholder:text-placeholder transition-colors duration-150 ease-out hover:border-primary-light focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-lighter/45 [&::-webkit-search-cancel-button]:hidden"
+              />
+              {templateSearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTemplateSearch('');
+                    setTemplatePage(1);
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-tertiary hover:bg-primary-white hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Category filter */}
+          <div className="flex flex-col gap-2.5">
+            <SegmentedControl
+              variant="muted"
+              options={categoryOptions}
+              value={templateTag}
+              onChange={(nextTag) => {
+                setTemplateTag(nextTag);
+                setTemplatePage(1);
+              }}
+              ariaLabel="Template categories"
+              className="w-full"
+            />
+            <div className="flex items-center justify-between gap-2 text-xs text-tertiary">
+              <span className="inline-flex items-center gap-1.5 font-mono">
+                {isTemplatesFetching && !isTemplatesPending && (
+                  <Loader2
+                    className="size-3.5 animate-spin text-primary"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>
+                  {totalTemplates === 0
+                    ? 'No matching templates'
+                    : `Showing ${rangeStart}–${rangeEnd} of ${totalTemplates} ${totalTemplates === 1 ? 'template' : 'templates'}`}
+                </span>
+              </span>
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="font-medium text-primary underline underline-offset-2 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Paginated template grid */}
+          {isTemplatesPending ? (
+            <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-line bg-ground">
+              <Spinner size="md" />
+            </div>
+          ) : pickerItems.length === 0 ? (
+            <div className="flex min-h-[200px] flex-col items-center justify-center rounded-lg border border-dashed border-primary-lighter bg-ground px-6 py-8 text-center">
+              <p className="text-sm font-semibold text-primary">
+                {activeSearch
+                  ? `No templates match “${activeSearch}”`
+                  : 'No templates in this category yet'}
+              </p>
+              <p className="mt-1 text-xs text-tertiary">
+                Try another keyword or clear your filters to browse all layouts.
+              </p>
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="mt-4 inline-flex h-8 items-center rounded-md border border-line bg-white px-3 text-xs font-medium text-primary transition-colors duration-150 ease-out hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : (
             <div
               role="radiogroup"
-              aria-labelledby={templateLabelId}
-              className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+              aria-label="Available templates"
+              className={`grid grid-cols-1 gap-2 transition-opacity duration-150 sm:grid-cols-2 ${
+                isTemplatesPlaceholder ? 'opacity-60' : 'opacity-100'
+              }`}
             >
-              {templateChoices.map((template) => {
-                const isSelected = selectedTemplateId === template.id;
+              {pickerItems.map((template) => {
+                const isSelected = selectedTemplate.id === template.id;
                 const isDefault = template.id === DEFAULT_TEMPLATE_ID;
                 const primaryTag = template.tags?.[0];
 
@@ -267,9 +469,8 @@ export default function CreateCvDialog({
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    disabled={isPending}
-                    onClick={() => setSelectedTemplateId(template.id)}
-                    className={`flex items-center gap-3 rounded-lg border p-2.5 text-left transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60 ${
+                    onClick={() => handlePickTemplate(template)}
+                    className={`flex items-center gap-3 rounded-lg border p-2.5 text-left transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
                       isSelected
                         ? 'border-primary bg-primary-white ring-1 ring-primary'
                         : 'border-line bg-white hover:border-primary-light'
@@ -312,6 +513,121 @@ export default function CreateCvDialog({
                   </button>
                 );
               })}
+            </div>
+          )}
+
+          {/* Picker footer: pagination + back */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-line pt-4">
+            {totalTemplates > PICKER_PAGE_SIZE ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={templatePage <= 1}
+                  onClick={() => setTemplatePage((p) => Math.max(1, p - 1))}
+                  aria-label="Previous template page"
+                  className="inline-flex size-8 items-center justify-center rounded-md border border-line bg-white text-tertiary transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:bg-ground disabled:text-btn-disabled"
+                >
+                  <ChevronLeft className="size-4" aria-hidden="true" />
+                </button>
+                <span className="font-mono text-xs text-tertiary">
+                  Page {templatePage} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={templatePage >= totalPages}
+                  onClick={() =>
+                    setTemplatePage((p) => Math.min(totalPages, p + 1))
+                  }
+                  aria-label="Next template page"
+                  className="inline-flex size-8 items-center justify-center rounded-md border border-line bg-white text-tertiary transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:bg-ground disabled:text-btn-disabled"
+                >
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <span className="text-xs text-tertiary">
+                Click any layout to select it.
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setView('form')}
+              className="inline-flex h-9 items-center justify-center rounded-md border border-line bg-white px-4 text-sm font-medium text-primary transition-colors duration-150 ease-out hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              Back to form
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5">
+          {/* Field 1: Selected template summary card */}
+          <fieldset className="space-y-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <legend
+                id={templateLabelId}
+                className="text-[13px] font-semibold text-tertiary"
+              >
+                1. Template
+              </legend>
+              {!isDefaultSelected && (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => {
+                    const liveDefault = (templatesResponse?.items ?? []).find(
+                      (item) => item.id === DEFAULT_TEMPLATE_ID,
+                    );
+                    setSelectedTemplate(
+                      liveDefault
+                        ? toTemplateChoice(liveDefault)
+                        : FALLBACK_DEFAULT_TEMPLATE,
+                    );
+                  }}
+                  className="text-xs font-medium text-primary underline underline-offset-2 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
+                >
+                  Reset to default
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3.5 rounded-lg border border-line bg-ground/60 p-3">
+              <TemplateMiniPreview
+                templateId={selectedTemplate.id}
+                thumbnailKey={selectedTemplate.thumbnailKey}
+                name={selectedTemplate.name}
+                size="md"
+              />
+
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-primary">
+                  {selectedTemplate.name}
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  {isDefaultSelected && (
+                    <span className="inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
+                      Default
+                    </span>
+                  )}
+                  {(selectedTemplate.tags ?? []).slice(0, 2).map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center rounded border border-line bg-white px-1.5 py-0.5 font-mono text-[10px] text-tertiary"
+                    >
+                      {formatTagLabel(tag)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => setView('pick-template')}
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-line bg-white px-3.5 text-xs font-medium text-primary transition-colors duration-150 ease-out hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Change
+              </button>
             </div>
           </fieldset>
 
@@ -490,7 +806,7 @@ export default function CreateCvDialog({
                       setIsDragging(false);
                     }}
                     onDrop={handleDrop}
-                    className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-4 py-6 text-center transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+                    className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-4 py-5 text-center transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
                       isDragging
                         ? 'border-primary bg-primary-white'
                         : 'border-line-strong bg-ground hover:border-primary-light hover:bg-white'
@@ -531,37 +847,37 @@ export default function CreateCvDialog({
               </div>
             )}
           </fieldset>
-        </div>
 
-        {/* Footer actions */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-line pt-4">
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={onClose}
-            className="inline-flex h-9 items-center justify-center rounded-md border border-line bg-white px-4 text-sm font-medium text-primary transition-colors duration-150 ease-out hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Cancel
-          </button>
+          {/* Footer actions */}
+          <div className="flex items-center justify-end gap-2.5 border-t border-line pt-4">
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={onClose}
+              className="inline-flex h-9 items-center justify-center rounded-md border border-line bg-white px-4 text-sm font-medium text-primary transition-colors duration-150 ease-out hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Cancel
+            </button>
 
-          <button
-            type="submit"
-            disabled={isSubmitDisabled}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-white transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-darken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-btn-disabled disabled:text-tertiary"
-          >
-            {isPending && (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            )}
-            <span>
-              {isPending
-                ? 'Creating…'
-                : mode === 'import'
-                  ? 'Import & create CV'
-                  : 'Create CV'}
-            </span>
-          </button>
-        </div>
-      </form>
+            <button
+              type="submit"
+              disabled={isSubmitDisabled}
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-white transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-darken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-btn-disabled disabled:text-tertiary"
+            >
+              {isPending && (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              )}
+              <span>
+                {isPending
+                  ? 'Creating…'
+                  : mode === 'import'
+                    ? 'Import & create CV'
+                    : 'Create CV'}
+              </span>
+            </button>
+          </div>
+        </form>
+      )}
     </ModalDialog>
   );
 }
