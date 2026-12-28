@@ -46,6 +46,4 @@ export const cvBuilderKeys = {
     [...cvBuilderKeys.all, 'cv', cvId, 'thumbnail', 'upload-url'] as const,
   cvPhoto: (cvId: string) =>
     [...cvBuilderKeys.all, 'cv', cvId, 'photo', 'download-url'] as const,
-  sharePreview: (token: string) =>
-    [...cvBuilderKeys.all, 'share-preview', token] as const,
 };

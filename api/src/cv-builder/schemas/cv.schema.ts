@@ -146,12 +146,6 @@ export class CV {
   @Prop()
   photoKey?: string;
 
-  @Prop({ type: String, required: false })
-  shareToken?: string;
-
-  @Prop({ type: Date, required: false })
-  sharedAt?: Date;
-
   @Prop({
     type: PersonalDetails,
     default: {
@@ -197,4 +191,3 @@ export const CVSchema = SchemaFactory.createForClass(CV);
 
 // Indexes
 CVSchema.index({ userId: 1, deletedAt: 1, updatedAt: -1 });
-CVSchema.index({ shareToken: 1 }, { unique: true, sparse: true });

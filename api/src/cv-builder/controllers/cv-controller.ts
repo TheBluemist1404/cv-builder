@@ -10,8 +10,6 @@ import {
   CVUpdateRequestDto,
   ListQueryDto,
   type PaginatedResponseDto,
-  ShareEnableRequestDto,
-  ShareLinkResponseDto,
   ThumbnailDownloadUrlResponseDto,
   ThumbnailUploadRequestDto,
   ThumbnailUploadUrlResponseDto,
@@ -136,30 +134,6 @@ export class CvController {
     @User() user: Identity,
   ): Promise<void> {
     await this.cvService.deletePhoto(cvId, user.userId);
-  }
-
-  @Post(':id/share')
-  async enableShareLink(
-    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
-    @User() user: Identity,
-    @Body() body: ShareEnableRequestDto,
-  ): Promise<ShareLinkResponseDto> {
-    const result = await this.cvService.enableShareLink(
-      cvId,
-      user.userId,
-      Boolean(body?.regenerate),
-    );
-    return plainToInstance(ShareLinkResponseDto, result, {
-      excludeExtraneousValues: true,
-    });
-  }
-
-  @Delete(':id/share')
-  async revokeShareLink(
-    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
-    @User() user: Identity,
-  ): Promise<void> {
-    await this.cvService.revokeShareLink(cvId, user.userId);
   }
 
   @Post(':id/duplicate')

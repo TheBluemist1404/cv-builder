@@ -38,9 +38,3 @@ export { useSaveTemplate } from './use-save-template';
 export { useSavedTemplates } from './use-saved-templates';
 export { useUpdateCv } from './use-update-cv';
 export { useUploadCvThumbnail } from './use-upload-cv-thumbnail';
-export {
-  useEnableCvShare,
-  useRevokeCvShare,
-  useSharePreview,
-  useCloneSharedCv,
-} from './use-share-cv';

@@ -16,7 +16,6 @@ const { LocalThumbnailStorage } = require('../dist/local-storage.js');
 const { CvService } = require('../dist/cv-builder/services/cv.service.js');
 const {
   CVResponseDto,
-  SharePreviewResponseDto,
 } = require('../dist/cv-builder/dtos/cv.dto.js');
 const {
   CvTemplateResponseDto,
@@ -184,21 +183,13 @@ test('Response DTOs expose timestamps/thumbnailKey and omit unexposed savedBy', 
   assert.equal('savedBy' in tplDto, false);
 });
 
-test('MongoDB schemas define required compound and share indexes', () => {
+test('MongoDB schemas define required compound indexes', () => {
   const cvIndexEntries = CVSchema.indexes();
   const cvIndexes = cvIndexEntries.map(([fields]) => fields);
   assert.ok(
     cvIndexes.some(
       (idx) =>
         idx.userId === 1 && idx.deletedAt === 1 && idx.updatedAt === -1,
-    ),
-  );
-  assert.ok(
-    cvIndexEntries.some(
-      ([fields, options]) =>
-        fields.shareToken === 1 &&
-        options?.unique === true &&
-        options?.sparse === true,
     ),
   );
 
@@ -255,116 +246,6 @@ test('seedTemplates ingests all 5 thumbnails into storage and sets timestamps', 
     }
     await rm(tempDir, { recursive: true, force: true });
   }
-});
-
-test('CvService share lifecycle keeps preview private and clones cleanly', async () => {
-  const ownerId = new Types.ObjectId('6970e7f360ca813431fafb01');
-  const cvId = new Types.ObjectId('6970e7f360ca813431fafb20');
-  const templateId = new Types.ObjectId('6970e7f360ca813431fafbcb');
-
-  let storedDoc = {
-    _id: cvId,
-    userId: ownerId,
-    templateId,
-    title: 'Staff Engineer',
-    description: 'Platform & distributed systems',
-    thumbnailKey: 'cv-thumbnails/u/c/thumbnail',
-    photoKey: 'cv-photos/u/c/photo',
-    shareToken: undefined,
-    sharedAt: undefined,
-    personalDetails: {
-      jobTitle: 'Staff Engineer',
-      firstName: 'Ada',
-      lastName: 'Lovelace',
-      email: 'ada@example.com',
-      phoneNumber: '+1 555',
-    },
-    professionalSummary: { summary: 'Builds compilers.' },
-    education: [{ _id: new Types.ObjectId(), school: 'Cambridge', degree: 'BSc', startDate: '', endDate: '', address: '', description: '' }],
-    workExperience: [],
-    socialLinks: [],
-    skills: [],
-    projects: [],
-    customSections: [],
-    save: async () => storedDoc,
-  };
-
-  let createdClone = null;
-  const cvModel = {
-    findOne: (filter) => ({
-      exec: async () => {
-        if (filter._id && storedDoc.deletedAt) return null;
-        if (filter.shareToken !== undefined) {
-          return !storedDoc.deletedAt && storedDoc.shareToken === filter.shareToken
-            ? storedDoc
-            : null;
-        }
-        return storedDoc;
-      },
-    }),
-    findOneAndUpdate: (_filter, update) => ({
-      exec: async () => {
-        if (update.$unset?.shareToken) {
-          storedDoc.shareToken = undefined;
-          storedDoc.sharedAt = undefined;
-        }
-        return storedDoc;
-      },
-    }),
-    create: async (doc) => {
-      createdClone = { _id: new Types.ObjectId(), ...doc };
-      return createdClone;
-    },
-  };
-
-  const cvTemplateModel = {
-    exists: (filter) => ({
-      exec: async () => ({ _id: filter._id }),
-    }),
-  };
-
-  const storage = {
-    exists: async (key) => key === storedDoc.thumbnailKey,
-    downloadUrl: async (key) => `https://download.local/${key}`,
-  };
-
-  const service = new CvService(cvModel, cvTemplateModel, storage);
-
-  const enabled = await service.enableShareLink(cvId, ownerId, false);
-  assert.ok(enabled.shareToken.length >= 16);
-  const reused = await service.enableShareLink(cvId, ownerId, false);
-  assert.equal(reused.shareToken, enabled.shareToken);
-
-  const rotated = await service.enableShareLink(cvId, ownerId, true);
-  assert.notEqual(rotated.shareToken, enabled.shareToken);
-
-  const preview = await service.getSharedPreview(rotated.shareToken);
-  const previewDto = plainToInstance(SharePreviewResponseDto, preview, {
-    excludeExtraneousValues: true,
-  });
-  assert.equal(previewDto.title, 'Staff Engineer');
-  assert.equal(previewDto.description, 'Platform & distributed systems');
-  assert.equal(previewDto.thumbnailUrl, 'https://download.local/cv-thumbnails/u/c/thumbnail');
-  assert.equal('templateId' in previewDto, false);
-  assert.equal('personalDetails' in previewDto, false);
-  assert.equal('photoKey' in previewDto, false);
-  assert.equal('userId' in previewDto, false);
-
-  const cloned = await service.cloneSharedCv(rotated.shareToken, ownerId);
-  assert.equal(cloned.title, 'Copy of Staff Engineer');
-  assert.equal(cloned.templateId.toString(), templateId.toString());
-  assert.equal(cloned.education[0].school, 'Cambridge');
-  assert.equal('_id' in cloned.education[0], false);
-  assert.equal('shareToken' in cloned, false);
-  assert.equal('thumbnailKey' in cloned, false);
-  assert.equal('photoKey' in cloned, false);
-  assert.equal('deletedAt' in cloned, false);
-
-  await service.revokeShareLink(cvId, ownerId);
-  await assert.rejects(
-    service.getSharedPreview(rotated.shareToken),
-    NotFoundException,
-  );
 });
 
 test('CvService photo lifecycle stores under cv-photos and cleans up on CV deletion', async () => {

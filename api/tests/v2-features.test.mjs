@@ -297,7 +297,7 @@ test('CvService.getAllUserCvs filters by escaped q across title, description, an
   assert.equal(controllerResult.total, 1);
 });
 
-test('CvService.duplicateCvById clones style and sections while omitting share/media/deleted fields', async () => {
+test('CvService.duplicateCvById clones style and sections while omitting media/deleted fields', async () => {
   const userId = new Types.ObjectId('6970e7f360ca813431fafb01');
   const cvId = new Types.ObjectId('6970e7f360ca813431fafb02');
   const templateId = new Types.ObjectId('6970e7f360ca813431fafbcb');
@@ -309,8 +309,6 @@ test('CvService.duplicateCvById clones style and sections while omitting share/m
     templateId,
     title: '  Staff Backend CV  ',
     description: 'Platform engineering resume',
-    shareToken: 'secret-share-token',
-    sharedAt: new Date('2026-01-01T00:00:00Z'),
     thumbnailKey: 'cv-thumbnails/u/c/thumbnail',
     photoKey: 'cv-photos/u/c/photo',
     deletedAt: undefined,
@@ -401,8 +399,6 @@ test('CvService.duplicateCvById clones style and sections while omitting share/m
   assert.equal(payload.skills[0]._id, undefined);
   assert.equal(payload.projects[0]._id, undefined);
   assert.equal(payload.customSections[0]._id, undefined);
-  assert.equal('shareToken' in payload, false);
-  assert.equal('sharedAt' in payload, false);
   assert.equal('thumbnailKey' in payload, false);
   assert.equal('photoKey' in payload, false);
   assert.equal('deletedAt' in payload, false);

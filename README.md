@@ -7,7 +7,7 @@ A standalone React/Vite frontend and NestJS/MongoDB API. The gallery, CV library
 ## Capabilities (Personal Edition)
 
 - **Gallery & Search**: Browse 6 Typst templates (including *Harvard Resume*) with server-side keyword/tag filtering and saved templates.
-- **CV Library**: Search owned CVs, create from default or any template, **Duplicate CV** server-side, export A4 PDF, manage saved templates, and clone from share links (no raw CV JSON export/import).
+- **CV Library**: Search owned CVs, create from default or any template, **Duplicate CV** server-side, export A4 PDF, and manage saved templates.
 - **Split-Pane Editor**: 3-tab editor (**Content**, **Template**, **Style** — accent color, font family, density, font size), Slate rich-text formatting, profile photo crop/upload, editable CV description, debounced autosave, and live A4 Typst WASM preview.
 
 ## Run locally

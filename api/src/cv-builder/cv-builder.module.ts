@@ -4,7 +4,6 @@ import { StorageModule } from '../storage.module';
 import { CVCollectionName, CVTemplateCollectionName } from '../constants';
 
 import { CvController } from './controllers/cv-controller';
-import { CvShareController } from './controllers/cv-share.controller';
 import { CvTemplateController } from './controllers/cv-template.controller';
 import { CVTemplateSchema } from './schemas/cv-template.schema';
 import { CVSchema } from './schemas/cv.schema';
@@ -25,7 +24,7 @@ import { CvService } from './services/cv.service';
     ]),
     StorageModule,
   ],
-  controllers: [CvTemplateController, CvController, CvShareController],
+  controllers: [CvTemplateController, CvController],
   providers: [CvTemplateService, CvService],
 })
 export class CvBuilderModule {}

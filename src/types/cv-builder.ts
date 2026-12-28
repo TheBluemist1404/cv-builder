@@ -74,8 +74,6 @@ export type CvType = {
   description: string;
   thumbnailKey?: string;
   photoKey?: string;
-  shareToken?: string;
-  sharedAt?: string;
   style?: CvStyleType;
   createdAt?: string;
   updatedAt?: string;
@@ -106,16 +104,4 @@ export type PaginatedResponse<T> = {
   page: number;
   pageSize: number;
   tagCounts?: Record<string, number>;
-};
-
-export type ShareLinkResponse = {
-  shareToken: string;
-  sharedAt: string;
-};
-
-export type SharePreviewResponse = {
-  title: string;
-  description: string;
-  thumbnailUrl?: string;
-  sharedAt: string;
 };

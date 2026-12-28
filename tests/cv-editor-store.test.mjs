@@ -158,8 +158,6 @@ test('stripCvClientFields removes top-level server metadata and leaves PATCH fie
       title: 'Clean PATCH',
       thumbnailKey: 'cv-thumbnails/u/c/thumbnail',
       photoKey: 'cv-photos/u/c/photo',
-      shareToken: 'tok-123',
-      sharedAt: '2026-12-10T00:00:00.000Z',
       createdAt: '2026-12-10T00:00:00.000Z',
       updatedAt: '2026-12-10T00:00:00.000Z',
     }),
@@ -167,8 +165,6 @@ test('stripCvClientFields removes top-level server metadata and leaves PATCH fie
   assert.equal('id' in payload, false);
   assert.equal('thumbnailKey' in payload, false);
   assert.equal('photoKey' in payload, false);
-  assert.equal('shareToken' in payload, false);
-  assert.equal('sharedAt' in payload, false);
   assert.equal('createdAt' in payload, false);
   assert.equal('updatedAt' in payload, false);
   assert.equal(payload.title, 'Clean PATCH');
@@ -182,11 +178,9 @@ test('reduceSyncCvServerFields updates server metadata without dirtying autosave
 
   state = reduceSyncCvServerFields(state, {
     photoKey: 'cv-photos/u/cv-1/photo',
-    shareToken: 'share-abc',
   });
 
   assert.equal(state.cv?.photoKey, 'cv-photos/u/cv-1/photo');
-  assert.equal(state.cv?.shareToken, 'share-abc');
   assert.equal(state.revision, 0);
   assert.equal(state.isDirty, false);
   assert.equal(state.saveStatus, 'saved');

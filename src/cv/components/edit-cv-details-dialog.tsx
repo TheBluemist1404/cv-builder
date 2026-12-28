@@ -59,7 +59,7 @@ export default function EditCvDetailsDialog({
       open={open}
       onClose={onClose}
       title="Edit CV details"
-      description="Update the title and summary shown on your library card and any active share preview."
+      description="Update the title and summary shown on your library card."
       size="md"
       disableClose={isPending}
       initialFocusRef={titleInputRef}

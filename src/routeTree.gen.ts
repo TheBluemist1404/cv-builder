@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './features/~__root'
 import { Route as MyCvsRouteImport } from './features/~my-cvs'
 import { Route as IndexRouteImport } from './features/~index'
-import { Route as ShareTokenRouteImport } from './features/~share/~$token'
 import { Route as EditorCvIdRouteImport } from './features/~editor/~$cv-id'
 
 const MyCvsRoute = MyCvsRouteImport.update({
@@ -24,11 +23,6 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ShareTokenRoute = ShareTokenRouteImport.update({
-  id: '/share/$token',
-  path: '/share/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const EditorCvIdRoute = EditorCvIdRouteImport.update({
   id: '/editor/$cv-id',
   path: '/editor/$cv-id',
@@ -39,34 +33,30 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/my-cvs': typeof MyCvsRoute
   '/editor/$cv-id': typeof EditorCvIdRoute
-  '/share/$token': typeof ShareTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/my-cvs': typeof MyCvsRoute
   '/editor/$cv-id': typeof EditorCvIdRoute
-  '/share/$token': typeof ShareTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/my-cvs': typeof MyCvsRoute
   '/editor/$cv-id': typeof EditorCvIdRoute
-  '/share/$token': typeof ShareTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/my-cvs' | '/editor/$cv-id' | '/share/$token'
+  fullPaths: '/' | '/my-cvs' | '/editor/$cv-id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/my-cvs' | '/editor/$cv-id' | '/share/$token'
-  id: '__root__' | '/' | '/my-cvs' | '/editor/$cv-id' | '/share/$token'
+  to: '/' | '/my-cvs' | '/editor/$cv-id'
+  id: '__root__' | '/' | '/my-cvs' | '/editor/$cv-id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MyCvsRoute: typeof MyCvsRoute
   EditorCvIdRoute: typeof EditorCvIdRoute
-  ShareTokenRoute: typeof ShareTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -85,13 +75,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/share/$token': {
-      id: '/share/$token'
-      path: '/share/$token'
-      fullPath: '/share/$token'
-      preLoaderRoute: typeof ShareTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/editor/$cv-id': {
       id: '/editor/$cv-id'
       path: '/editor/$cv-id'
@@ -106,7 +89,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MyCvsRoute: MyCvsRoute,
   EditorCvIdRoute: EditorCvIdRoute,
-  ShareTokenRoute: ShareTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

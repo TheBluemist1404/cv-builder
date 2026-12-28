@@ -1,10 +1,9 @@
 import { Link } from '@tanstack/react-router';
-import { ChevronLeft, Download, FileText, Share } from 'lucide-react';
+import { ChevronLeft, Download, FileText } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import Button from '../../components/button';
 import EditCvDetailsDialog from '../../components/edit-cv-details-dialog';
-import ShareDialog from '../../components/share-dialog';
 import { useCvEditorStore } from '../cv-editor-store';
 
 interface EditorHeaderProps {
@@ -22,13 +21,10 @@ export default function EditorHeader({
 }: EditorHeaderProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const detailsTriggerRef = useRef<HTMLButtonElement>(null);
-  const shareTriggerRef = useRef<HTMLButtonElement>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
 
   const title = useCvEditorStore((state) => state.cv?.title);
   const description = useCvEditorStore((state) => state.cv?.description);
-  const shareToken = useCvEditorStore((state) => state.cv?.shareToken);
   const isHydrated = useCvEditorStore((state) => state.isHydrated);
   const saveStatus = useCvEditorStore((state) => state.saveStatus);
   const saveError = useCvEditorStore((state) => state.saveError);
@@ -216,31 +212,6 @@ export default function EditorHeader({
       )}
 
       <div className="ml-auto flex flex-none items-center gap-2">
-        <button
-          ref={shareTriggerRef}
-          type="button"
-          disabled={!isHydrated}
-          aria-label="Share CV"
-          title={shareToken ? 'Manage active share link' : 'Share CV'}
-          onClick={() => setShareOpen(true)}
-          className="relative inline-flex size-9 items-center justify-center gap-1.5 rounded-md border border-transparent text-sm font-medium text-primary transition-colors duration-150 ease-out hover:bg-primary-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 lg:w-auto lg:px-3"
-        >
-          <Share className="size-4" aria-hidden="true" />
-          <span className="hidden lg:inline">Share</span>
-          {shareToken && (
-            <span
-              className="size-2 rounded-full bg-green"
-              aria-label="Share link active"
-            />
-          )}
-        </button>
-
-        <ShareDialog
-          open={shareOpen}
-          returnFocusTo={shareTriggerRef}
-          onClose={() => setShareOpen(false)}
-        />
-
         <Button
           variant="primary"
           size="sm"

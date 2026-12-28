@@ -1,7 +1,6 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { randomBytes } from 'node:crypto';
 import { THUMBNAIL_STORAGE, ThumbnailStorage } from '../../storage';
 import { CVCollectionName, CVTemplateCollectionName } from '../../constants';
 
@@ -304,125 +303,29 @@ export class CvService {
     return this.deleteAsset(cvId, userId, 'photo');
   }
 
-  async enableShareLink(
+  async duplicateCvById(
     cvId: Types.ObjectId,
     userId: Types.ObjectId,
-    regenerate = false,
-  ): Promise<{ shareToken: string; sharedAt: Date }> {
-    const cv = await this.getCvById(cvId, userId);
-    if (cv.shareToken && !regenerate) {
-      if (!cv.sharedAt) {
-        cv.sharedAt = new Date();
-        await cv.save();
-      }
-      return { shareToken: cv.shareToken, sharedAt: cv.sharedAt };
-    }
-
-    const shareToken = randomBytes(24).toString('base64url');
-    const sharedAt = new Date();
-    cv.shareToken = shareToken;
-    cv.sharedAt = sharedAt;
-    await cv.save();
-
-    return { shareToken, sharedAt };
-  }
-
-  async revokeShareLink(cvId: Types.ObjectId, userId: Types.ObjectId): Promise<void> {
-    const result = await this.cvModel
-      .findOneAndUpdate(
-        { _id: cvId, userId, deletedAt: { $exists: false } },
-        { $unset: { shareToken: 1, sharedAt: 1 } },
-        { new: true, runValidators: true },
-      )
-      .exec();
-    if (!result) throw new NotFoundException('CV not found!');
-  }
-
-  async getSharedPreview(token: string): Promise<{
-    title: string;
-    description: string;
-    thumbnailUrl?: string;
-    sharedAt: Date;
-  }> {
-    const cleanToken = token?.trim();
-    if (!cleanToken) {
-      throw new NotFoundException('Shared CV not found or link has been revoked.');
-    }
-
-    const cv = await this.cvModel
-      .findOne({ shareToken: cleanToken, deletedAt: { $exists: false } })
-      .exec();
-    if (!cv) {
-      throw new NotFoundException('Shared CV not found or link has been revoked.');
-    }
-
-    let thumbnailUrl: string | undefined;
-    if (cv.thumbnailKey && (await this.storage.exists(cv.thumbnailKey))) {
-      thumbnailUrl = await this.storage.downloadUrl(
-        cv.thumbnailKey,
-        PRESIGNED_URL_EXPIRATION_SECONDS,
-      );
-    }
-
-    return {
-      title: cv.title?.trim() || 'Untitled',
-      description: cv.description?.trim() || '',
-      thumbnailUrl,
-      sharedAt: cv.sharedAt ?? new Date(),
-    };
-  }
-
-  private async createClonedCv(
-    source: CvDocument,
-    targetUserId: Types.ObjectId,
-    titleOverride?: string,
   ): Promise<CvDocument> {
+    const source = await this.getCvById(cvId, userId);
     const templateObjectId = await this.resolveTemplateObjectId(source.templateId);
-    const clonedTitle =
-      titleOverride?.trim() ||
-      (source.title?.trim() ? `Copy of ${source.title.trim()}` : 'Copy of Untitled CV');
+    const clonedTitle = source.title?.trim()
+      ? `Copy of ${source.title.trim()}`
+      : 'Copy of Untitled CV';
 
     return this.cvModel.create({
-      userId: targetUserId,
+      userId,
       templateId: templateObjectId,
       title: clonedTitle,
       ...cloneCvContents(source),
     });
   }
 
-  async duplicateCvById(
-    cvId: Types.ObjectId,
-    userId: Types.ObjectId,
-  ): Promise<CvDocument> {
-    const source = await this.getCvById(cvId, userId);
-    return this.createClonedCv(source, userId);
-  }
-
-  async cloneSharedCv(
-    token: string,
-    targetUserId: Types.ObjectId,
-    titleOverride?: string,
-  ): Promise<CvDocument> {
-    const cleanToken = token?.trim();
-    if (!cleanToken) {
-      throw new NotFoundException('Shared CV not found or link has been revoked.');
-    }
-
-    const source = await this.cvModel
-      .findOne({ shareToken: cleanToken, deletedAt: { $exists: false } })
-      .exec();
-    if (!source) {
-      throw new NotFoundException('Shared CV not found or link has been revoked.');
-    }
-
-    return this.createClonedCv(source, targetUserId, titleOverride);
-  }
-
   async deleteCvById(cvId: Types.ObjectId, userId: Types.ObjectId): Promise<void> {
     const result = await this.cvModel
       .findOneAndUpdate(
         { _id: cvId, userId, deletedAt: { $exists: false } },
-        { $set: { deletedAt: new Date() }, $unset: { shareToken: 1, sharedAt: 1 } },
+        { $set: { deletedAt: new Date() } },
         { new: true, runValidators: true },
       )
       .exec();

@@ -100,7 +100,7 @@ export function reduceUpdateCvField<K extends keyof CvType>(
 }
 
 export type CvServerSyncFields = Partial<
-  Pick<CvType, 'thumbnailKey' | 'photoKey' | 'shareToken' | 'sharedAt'>
+  Pick<CvType, 'thumbnailKey' | 'photoKey'>
 >;
 
 export function reduceSyncCvServerFields(
@@ -186,8 +186,6 @@ export function stripCvClientFields(
   | 'id'
   | 'thumbnailKey'
   | 'photoKey'
-  | 'shareToken'
-  | 'sharedAt'
   | 'createdAt'
   | 'updatedAt'
 > {
@@ -195,8 +193,6 @@ export function stripCvClientFields(
     id: _id,
     thumbnailKey: _thumbnailKey,
     photoKey: _photoKey,
-    shareToken: _shareToken,
-    sharedAt: _sharedAt,
     createdAt: _createdAt,
     updatedAt: _updatedAt,
     ...payload

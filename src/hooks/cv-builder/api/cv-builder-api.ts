@@ -3,15 +3,12 @@ import axios from 'axios';
 import type {
   CvType,
   PaginatedResponse,
-  ShareLinkResponse,
-  SharePreviewResponse,
   TemplateType,
 } from '@/types/cv-builder';
 
 export const CV_BUILDER_API_PREFIX = '/v1/cv-builder';
 export const CV_BUILDER_TEMPLATE_API_PREFIX = `${CV_BUILDER_API_PREFIX}/cv-templates`;
 export const CV_BUILDER_CV_API_PREFIX = `${CV_BUILDER_API_PREFIX}/cvs`;
-export const CV_BUILDER_SHARE_API_PREFIX = `${CV_BUILDER_API_PREFIX}/shares`;
 
 const cvBuilderApi = axios.create();
 
@@ -187,31 +184,4 @@ export async function confirmCvPhotoUpload(cvId: string) {
 
 export async function deleteCvPhoto(cvId: string) {
   await cvBuilderApi.delete(`${CV_BUILDER_CV_API_PREFIX}/${cvId}/photo`);
-}
-
-export async function enableCvShare(cvId: string, regenerate = false) {
-  const response = await cvBuilderApi.post<ShareLinkResponse>(
-    `${CV_BUILDER_CV_API_PREFIX}/${cvId}/share`,
-    { regenerate },
-  );
-  return response.data;
-}
-
-export async function revokeCvShare(cvId: string) {
-  await cvBuilderApi.delete(`${CV_BUILDER_CV_API_PREFIX}/${cvId}/share`);
-}
-
-export async function getSharedCvPreview(token: string) {
-  const response = await axios.get<SharePreviewResponse>(
-    `${CV_BUILDER_SHARE_API_PREFIX}/${encodeURIComponent(token)}`,
-  );
-  return response.data;
-}
-
-export async function cloneSharedCv(token: string, title?: string) {
-  const response = await cvBuilderApi.post<CvType>(
-    `${CV_BUILDER_SHARE_API_PREFIX}/${encodeURIComponent(token)}/clone`,
-    title?.trim() ? { title: title.trim() } : {},
-  );
-  return response.data;
 }

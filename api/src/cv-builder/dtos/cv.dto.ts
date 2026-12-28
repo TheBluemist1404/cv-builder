@@ -1,7 +1,7 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { ApiProperty } from '@nestjs/swagger';
 import { Expose, Transform, Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsIn, IsMongoId, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { IsArray, IsIn, IsMongoId, IsNotEmpty, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Types } from 'mongoose';
 
 // Personal Details Response DTO
@@ -646,17 +646,6 @@ export class CVResponseDto {
   @IsString()
   photoKey?: string;
 
-  @ApiProperty({ description: 'Opaque token enabling share-to-clone access', required: false })
-  @Expose()
-  @IsOptional()
-  @IsString()
-  shareToken?: string;
-
-  @ApiProperty({ description: 'Timestamp when the current share link was enabled', required: false })
-  @Expose()
-  @IsOptional()
-  sharedAt?: Date;
-
   @ApiProperty({ type: PersonalDetailsResponseDto, description: 'Personal details of the candidate' })
   @Expose()
   @Type(() => PersonalDetailsResponseDto)
@@ -710,49 +699,4 @@ export class CVResponseDto {
   @ApiProperty({ description: 'Last update timestamp', required: false })
   @Expose()
   updatedAt?: Date;
-}
-
-export class ShareEnableRequestDto {
-  @ApiProperty({ description: 'Whether to rotate an existing share token', required: false })
-  @Expose()
-  @IsOptional()
-  @IsBoolean()
-  regenerate?: boolean;
-}
-
-export class ShareLinkResponseDto {
-  @ApiProperty({ description: 'Opaque token identifying the shared CV' })
-  @Expose()
-  shareToken: string;
-
-  @ApiProperty({ description: 'Timestamp when the share link was generated' })
-  @Expose()
-  sharedAt: Date;
-}
-
-export class SharePreviewResponseDto {
-  @ApiProperty({ description: 'Title of the shared CV' })
-  @Expose()
-  title: string;
-
-  @ApiProperty({ description: 'Description of the shared CV' })
-  @Expose()
-  description: string;
-
-  @ApiProperty({ description: 'Short-lived preview thumbnail URL, if available', required: false })
-  @Expose()
-  thumbnailUrl?: string;
-
-  @ApiProperty({ description: 'Timestamp when the share link was generated' })
-  @Expose()
-  sharedAt: Date;
-}
-
-export class CloneSharedCvRequestDto {
-  @ApiProperty({ description: 'Optional title for the cloned CV copy', required: false })
-  @Expose()
-  @IsOptional()
-  @IsString()
-  @MaxLength(120)
-  title?: string;
 }
