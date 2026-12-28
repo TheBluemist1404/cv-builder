@@ -75,9 +75,14 @@ const KNOWN_HEADING_MAP: Record<string, KnownSectionKind> = {
 
 const KNOWN_CUSTOM_HEADINGS = new Set([
   'awards',
+  'academic awards',
+  'awards & honors',
+  'awards and honors',
   'honors',
   'honors & awards',
   'honors and awards',
+  'scholarships',
+  'extracurricular activities',
   'certifications',
   'certificates',
   'licenses',
@@ -101,14 +106,14 @@ const DATE_TOKEN_PATTERN =
   '(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?\\s*,?\\s*\\d{4}|\\d{4}[-/.]\\d{1,2}(?:[-/.]\\d{1,2})?|\\d{1,2}[-/.]\\d{4}|\\d{4})';
 const END_TOKEN_PATTERN = `(?:Present|Current|Now|Ongoing|Today|To Date|Till Date|${DATE_TOKEN_PATTERN})`;
 const DATE_RANGE_REGEX = new RegExp(
-  `\\(?(${DATE_TOKEN_PATTERN})\\s*(?:to|[-–—~])\\s*(${END_TOKEN_PATTERN})\\)?`,
+  `\\(?(?:From\\s+)?(${DATE_TOKEN_PATTERN})\\s*(?:to|[-–—~])\\s*(${END_TOKEN_PATTERN})\\)?`,
   'i',
 );
 
 const EMAIL_REGEX = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const URL_REGEX =
   /(?:https?:\/\/|www\.)[^\s<>()]+|(?:linkedin\.com\/(?:in|pub)\/|github\.com\/|gitlab\.com\/|x\.com\/|twitter\.com\/)[^\s<>()]+/gi;
-const PHONE_REGEX = /(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\d{2,4})[\s.-]\d{3,4}[\s.-]\d{3,4}(?:[\s.-]\d{1,4})?/g;
+const PHONE_REGEX = /(?:\(\+?\d{1,4}\)|\+?\d{1,3})[\s.-]?(?:\(\d{2,4}\)|\d{2,4})(?:[\s.-]?\d{2,5}){1,3}\b/g;
 
 const SCHOOL_KEYWORDS = /\b(?:university|college|institute|school|academy|polytechnic|faculty|mit|stanford|harvard|berkeley|oxford|cambridge)\b/i;
 const DEGREE_KEYWORDS = /\b(?:b\.?s\.?|b\.?a\.?|b\.?eng\.?|m\.?s\.?|m\.?a\.?|m\.?eng\.?|m\.?b\.?a\.?|ph\.?d\.?|bachelor|master|doctorate|associate|diploma|certificate|computer science|engineering)\b/i;
@@ -227,11 +232,27 @@ function splitIntoEntries(lines: string[]): string[][] {
 
     const isBullet = /^[-*•◦▪‣]/.test(trimmed);
     const hasDateRange = DATE_RANGE_REGEX.test(trimmed);
+    const prevLine = current.length > 0 ? current[current.length - 1].trim() : '';
     const currentHasBullets = current.some((line) => /^[-*•◦▪‣]/.test(line.trim()));
+    const currentHasDateRange = current.some((line) => DATE_RANGE_REGEX.test(line));
+    const looksLikeContinuation =
+      prevLine.length > 0 &&
+      /^[-*•◦▪‣]/.test(prevLine) &&
+      !isBullet &&
+      !hasDateRange &&
+      (/^[a-z]/.test(trimmed) || (!/[|]/.test(trimmed) && !/:\s*$/.test(prevLine) && !/[.!?]$/.test(prevLine)));
 
-    if (current.length > 0 && !isBullet && (hasDateRange || currentHasBullets)) {
+    if (
+      current.length > 0 &&
+      !isBullet &&
+      !looksLikeContinuation &&
+      (currentHasBullets || (hasDateRange && (currentHasDateRange || current.length >= 2)))
+    ) {
       entries.push(current);
       current = [trimmed];
+    } else if (looksLikeContinuation) {
+      const separator = prevLine.endsWith('/') ? '' : ' ';
+      current[current.length - 1] = `${current[current.length - 1]}${separator}${trimmed}`;
     } else {
       current.push(trimmed);
     }

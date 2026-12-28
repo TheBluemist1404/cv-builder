@@ -19,6 +19,7 @@ const {
   HeuristicCvParser,
   MAX_IMPORT_FILE_BYTES,
   OllamaCvRefiner,
+  cleanPdfExtractedText,
 } = require('../dist/cv-builder/import/index.js');
 const { CvService } = require('../dist/cv-builder/services/cv.service.js');
 const { CvController } = require('../dist/cv-builder/controllers/cv-controller.js');
@@ -535,4 +536,94 @@ test('CvImportService and CvController.importCv create CV and return { cv, impor
     if (previousMode === undefined) delete process.env.CV_IMPORT_EXTRACTOR;
     else process.env.CV_IMPORT_EXTRACTOR = previousMode;
   }
+});
+
+test('cleanPdfExtractedText, HeuristicCvParser, and OllamaCvRefiner handle real PDF quirks', async () => {
+  const messyPdf = [
+    'Vu Le Hoang',
+    'Fullstack Developer',
+    '(+84) 934862120 | hoang@example.com | linkedin.com/in/vu-le-hoang | github.com/TheBluemist1404',
+    'Work Experience',
+    'Fessior Community - GDGOC HCMUT | Ho Chi Minh City University of Technology',
+    'Fullstack DeveloperMay 2025 - current',
+    '•',
+    'Developed full-stack products with dual guest/authenticated persistence and due-date organi-',
+    'zation across teams.',
+    '•Collaborated with developers to translate requirements into',
+    'clean implementations.',
+    'Skills',
+    'Languages: Python, TypeScript',
+    'Projects',
+    'Fessior CV Builder | Fessior CommunityFrom October 2025 - current',
+    '•Engineered a client-side rendering pipeline.',
+    '•Technology:',
+    '‣',
+    'Frontend: React, TypeScript',
+    'Academic Awards',
+    '•',
+    'Top 40 at National Mathematical Olympiad 2024.',
+    'Languages',
+    'English: IELTS 8.0',
+  ].join('\n');
+
+  const cleaned = cleanPdfExtractedText(messyPdf);
+  assert.ok(cleaned.includes('organization across teams.'));
+  assert.ok(cleaned.includes('Fullstack Developer | May 2025 - current'));
+  assert.ok(cleaned.includes('Fessior Community | From October 2025 - current'));
+  assert.ok(cleaned.includes('- Developed full-stack products with dual guest/authenticated persistence and due-date organization across teams.'));
+  assert.ok(cleaned.includes('- Collaborated with developers to translate requirements into clean implementations.'));
+  assert.ok(cleaned.includes('  - Frontend: React, TypeScript'));
+
+  const heuristic = new HeuristicCvParser().extract({ text: cleaned, filename: 'vu.pdf' });
+  assert.equal(heuristic.draft.personalDetails.phoneNumber, '(+84) 934862120');
+  assert.equal(heuristic.draft.professionalSummary.summary, '');
+  assert.equal(heuristic.draft.workExperience.length, 1);
+  assert.equal(heuristic.draft.workExperience[0].startDate, '2025-05');
+  assert.equal(heuristic.draft.workExperience[0].endDate, '');
+  assert.equal(heuristic.draft.projects.length, 1);
+  assert.equal(heuristic.draft.projects[0].projectName, 'Fessior CV Builder');
+  assert.equal(heuristic.draft.projects[0].builtAt, 'Fessior Community');
+  assert.equal(heuristic.draft.projects[0].startDate, '2025-10');
+  assert.equal(heuristic.draft.projects[0].endDate, '');
+  assert.ok(heuristic.draft.customSections.some((s) => s.sectionTitle === 'Academic Awards'));
+  assert.ok(heuristic.draft.customSections.some((s) => s.sectionTitle === 'Languages'));
+
+  const refiner = new OllamaCvRefiner(new HeuristicCvParser(), {
+    mode: 'auto',
+    fetchImpl: async (url) => {
+      if (String(url).endsWith('/api/tags')) {
+        return new Response(JSON.stringify({ models: [{ name: 'qwen3:4b' }] }), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({
+          message: {
+            content: JSON.stringify({
+              title: 'Fullstack Developer',
+              description: 'Vu Le Hoang',
+              personalDetails: {
+                firstName: 'Vu',
+                lastName: 'Le Hoang',
+                jobTitle: 'Fullstack Developer',
+                email: 'hoang@example.com',
+                phoneNumber: '(+84) 934862120',
+              },
+              professionalSummary: { summary: 'Hallucinated summary that was not in the PDF' },
+              socialLinks: [
+                { label: 'LinkedIn', link: 'linkedin.com/in/vu-le-hoang' },
+                { label: 'GitHub', link: 'https://github.com/TheBluemist1404' },
+              ],
+            }),
+          },
+        }),
+        { status: 200 },
+      );
+    },
+  });
+
+  const refined = await refiner.extract({ text: cleaned, filename: 'vu.pdf' });
+  assert.equal(refined.draft.title, 'Vu Le Hoang — Fullstack Developer');
+  assert.equal(refined.draft.description, '');
+  assert.equal(refined.draft.professionalSummary.summary, '');
+  assert.equal(refined.draft.socialLinks[0].link, 'https://linkedin.com/in/vu-le-hoang');
+  assert.equal(refined.draft.socialLinks[1].link, 'https://github.com/TheBluemist1404');
 });

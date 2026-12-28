@@ -141,6 +141,103 @@ function cleanMarkdown(raw: string): string {
   return normalizeTextOutput(transformed);
 }
 
+const PDF_SECTION_HEADING_STOP_REGEX =
+  /^(?:work\s+experience|professional\s+experience|experience|employment(?:\s+history)?|education|academic\s+background|skills|technical\s+skills|core\s+competencies|projects|selected\s+projects|personal\s+projects|academic\s+awards|awards(?:\s*(?:&|and)\s*honors)?|honors|certifications|certificates|publications|languages|summary|professional\s+summary|profile|objective|references|volunteering|interests|links|social\s+links|extracurricular\s+activities|scholarships)\s*:?$/i;
+
+const PDF_MONTH_PATTERN =
+  '(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)';
+
+const PDF_DATE_RANGE_STOP_REGEX = new RegExp(
+  `(?:\\bFrom\\s+)?${PDF_MONTH_PATTERN}\\.?\\s+\\d{4}\\s*(?:to|[-–—~])\\s*(?:Present|Current|Now|Ongoing|${PDF_MONTH_PATTERN}\\.?\\s+\\d{4}|\\d{4})`,
+  'i',
+);
+
+const PDF_GLUED_FROM_DATE_REGEX = new RegExp(
+  `([^\\s|•‣])(From\\s+${PDF_MONTH_PATTERN}\\.?\\s+\\d{4})`,
+  'gi',
+);
+
+const PDF_GLUED_DATE_REGEX = new RegExp(
+  `([a-zA-Z0-9])(${PDF_MONTH_PATTERN}\\.?\\s+\\d{4}\\b)`,
+  'g',
+);
+
+export function cleanPdfExtractedText(raw: string): string {
+  let text = raw.replace(/\r\n?/g, '\n');
+
+  // Rejoin hyphenated word breaks across line wraps (e.g. "organi-\nzation" -> "organization")
+  text = text.replace(/([a-zA-Z]{2,})-\n([a-z]{2,})/g, '$1$2');
+
+  // Separate glued "From Month YYYY" and "Month YYYY" labels from preceding text
+  text = text.replace(PDF_GLUED_FROM_DATE_REGEX, '$1 | $2');
+  text = text.replace(PDF_GLUED_DATE_REGEX, (match, prev: string, datePart: string, offset: number, full: string) => {
+    const before = full.slice(Math.max(0, offset - 5), offset + 1);
+    if (/\bFrom\s$/i.test(before) || /\s[-–—~]\s$/.test(before)) {
+      return match;
+    }
+    return `${prev} | ${datePart}`;
+  });
+
+  // Merge standalone bullet marker lines with the following line
+  text = text.replace(/^[ \t]*([•◦▪‣])[ \t]*\n[ \t]*/gm, '$1 ');
+
+  // Ensure a space after leading bullet markers
+  text = text.replace(/^([•◦▪‣])(?=\S)/gm, '$1 ');
+
+  // Normalize bullet symbols to markdown bullets
+  text = text.replace(/^[ \t]*[•◦▪][ \t]+/gm, '- ');
+  text = text.replace(/^[ \t]*‣[ \t]+/gm, '  - ');
+
+  // Join wrapped continuation lines inside bullet items while preserving headings/dates/entries
+  const lines = text.split('\n');
+  const joined: string[] = [];
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      joined.push('');
+      continue;
+    }
+
+    const isBullet = /^\s*-\s+/.test(rawLine);
+    const prev = joined.length > 0 ? joined[joined.length - 1] : '';
+    const prevTrimmed = prev.trim();
+    const prevIsBullet = /^\s*-\s+/.test(prev);
+
+    const prevEndsWithColon = /:\s*$/.test(prevTrimmed);
+    const prevEndsTerminal = /[.!?]\s*$/.test(prevTrimmed);
+    const startsLikeHeading = PDF_SECTION_HEADING_STOP_REGEX.test(trimmed);
+    const startsLikeDateEntry = PDF_DATE_RANGE_STOP_REGEX.test(trimmed);
+    const startsLikeSkillCategory = /^[A-Za-z][A-Za-z0-9 &/+.#-]{1,25}:\s+/.test(trimmed);
+    const startsLikePipeHeader = /^[^|]{2,60}\s+\|\s+[^|]{2,60}/.test(trimmed);
+    const isShortTitleAfterSentence =
+      prevEndsTerminal &&
+      trimmed.length <= 45 &&
+      !/^[a-z]/.test(trimmed) &&
+      !/[.!?]$/.test(trimmed);
+
+    const shouldJoin =
+      prevIsBullet &&
+      !isBullet &&
+      !prevEndsWithColon &&
+      !startsLikeHeading &&
+      !startsLikeDateEntry &&
+      !startsLikeSkillCategory &&
+      !startsLikePipeHeader &&
+      !isShortTitleAfterSentence &&
+      (!prevEndsTerminal || /^[a-z]/.test(trimmed) || /^[A-Z][a-z]+\.$/.test(trimmed) || /\b(?:and|or|to|of|in|on|with|for|the|at|by|across|under)$/i.test(prevTrimmed));
+
+    if (shouldJoin) {
+      const separator = prevTrimmed.endsWith('/') ? '' : ' ';
+      joined[joined.length - 1] = `${prev}${separator}${trimmed}`;
+    } else {
+      joined.push(rawLine);
+    }
+  }
+
+  return normalizeTextOutput(joined.join('\n'));
+}
+
 function readBracedGroup(source: string, startIdx: number): { content: string; endIdx: number } | null {
   if (source[startIdx] !== '{') return null;
   let depth = 0;
@@ -424,7 +521,7 @@ export class DocumentTextExtractor {
             'Could not read this PDF file. Please upload a valid text-based PDF, DOCX, or PNG/JPG image.',
           );
         }
-        const text = normalizeTextOutput(parsed.text ?? '');
+        const text = cleanPdfExtractedText(parsed.text ?? '');
         if (text.replace(/\s+/g, '').length < 40) {
           throw new UnprocessableEntityException(
             'This PDF appears to be scanned or image-only (too little selectable text found). Please upload a text-based PDF/DOCX or a PNG/JPG image of the page.',

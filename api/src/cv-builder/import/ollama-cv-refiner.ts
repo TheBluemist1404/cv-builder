@@ -114,7 +114,9 @@ function sanitizeOllamaDraft(
   const rawSummary = isPlainRecord(parsed.professionalSummary)
     ? asTextBlock(parsed.professionalSummary.summary)
     : asTextBlock(parsed.professionalSummary);
-  const summaryText = rawSummary || baseline.professionalSummary?.summary || '';
+  const summaryText = baseline.professionalSummary?.summary
+    ? rawSummary || baseline.professionalSummary.summary
+    : '';
 
   const education = sanitizeArray<EducationInputDto>(parsed.education, (item) => {
     const school = asString(item.school);
@@ -147,8 +149,9 @@ function sanitizeOllamaDraft(
   });
 
   const socialLinks = sanitizeArray<SocialLinkInputDto>(parsed.socialLinks, (item) => {
-    const link = asString(item.link);
-    if (!link) return null;
+    const rawLink = asString(item.link);
+    if (!rawLink) return null;
+    const link = /^https?:\/\//i.test(rawLink) ? rawLink : `https://${rawLink}`;
     return {
       label: asString(item.label) || 'Website',
       link,
@@ -187,8 +190,21 @@ function sanitizeOllamaDraft(
     };
   });
 
-  const title = asString(parsed.title) || baseline.title || 'Imported CV';
-  const description = asString(parsed.description) || baseline.description || '';
+  const fullName = [personalDetails.firstName, personalDetails.lastName]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  const rawTitle = asString(parsed.title);
+  const title = rawTitle && rawTitle.toLowerCase() !== (personalDetails.jobTitle ?? '').toLowerCase()
+    ? rawTitle
+    : fullName && personalDetails.jobTitle
+      ? `${fullName} — ${personalDetails.jobTitle}`
+      : fullName || baseline.title || 'Imported CV';
+  const rawDescription = asString(parsed.description);
+  const description =
+    rawDescription && rawDescription.toLowerCase() !== fullName.toLowerCase()
+      ? rawDescription
+      : '';
 
   return {
     title,
@@ -327,7 +343,7 @@ export class OllamaCvRefiner implements CvImportExtractor {
               {
                 role: 'system',
                 content:
-                  'Extract structured CV data strictly as JSON with keys: title, description, personalDetails {jobTitle, firstName, lastName, email, phoneNumber}, professionalSummary {summary}, workExperience [{jobTitle, employer, startDate, endDate, address, description}], education [{school, degree, startDate, endDate, address, description}], skills [{skill, description}], projects [{projectName, builtAt, startDate, endDate, description}], socialLinks [{label, link}], customSections [{sectionTitle, sectionContent}]. Format dates as YYYY-MM or YYYY-MM-DD and use "" for Present/Current. All description, sectionContent, and summary fields must be single strings (never JSON arrays); format multi-point descriptions as "- ..." lines separated by \\n.',
+                  'Extract structured CV data strictly as JSON with keys: title, description, personalDetails {jobTitle, firstName, lastName, email, phoneNumber}, professionalSummary {summary}, workExperience [{jobTitle, employer, startDate, endDate, address, description}], education [{school, degree, startDate, endDate, address, description}], skills [{skill, description}], projects [{projectName, builtAt, startDate, endDate, description}], socialLinks [{label, link}], customSections [{sectionTitle, sectionContent}]. RULES: (1) STRICT EXTRACTION ONLY — NEVER invent, paraphrase, summarize, or hallucinate text. If Summary, Education description, or any field is not explicitly present in the CV text, return "". (2) Copy organization, employer, school, project names, and bullet wording VERBATIM without truncating characters. (3) Keep items under the exact section they appear in (never move Projects into workExperience). (4) Format dates as YYYY-MM or YYYY-MM-DD and use "" for Present/Current. (5) All description, sectionContent, and summary fields must be single strings (never JSON arrays). Keep every bullet point on its own line prefixed with "- " separated by \\n, including Technology and Reference link bullets — never merge bullets into a paragraph. (6) Set title to "<Full Name> — <Job Title>" (or "<Full Name>") and description to "".',
               },
               {
                 role: 'user',
