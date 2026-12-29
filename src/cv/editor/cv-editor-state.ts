@@ -75,6 +75,32 @@ export function reduceHydrateCv(
   };
 }
 
+export function reduceReplaceCv(
+  state: CvEditorState,
+  cvId: string,
+  cv: CvType,
+  savedAt: string = formatTimeHHmm(),
+): CvEditorState {
+  if (state.cvId !== cvId) {
+    return state;
+  }
+
+  return {
+    ...state,
+    cv: {
+      ...cv,
+      customSections: cv.customSections ?? [],
+    },
+    isHydrated: true,
+    isDirty: false,
+    savedRevision: state.revision,
+    inFlightRevision: null,
+    saveStatus: 'saved',
+    saveError: null,
+    lastSavedAt: savedAt,
+  };
+}
+
 export function reduceUpdateCvField<K extends keyof CvType>(
   state: CvEditorState,
   key: K,

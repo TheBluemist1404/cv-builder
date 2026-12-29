@@ -261,11 +261,12 @@ const openModalStack: symbol[] = [];
 let savedBodyOverflow: string | null = null;
 let rootHadInertBeforeModal = false;
 
-const MODAL_SIZE_CLASS: Record<'sm' | 'md' | 'lg' | 'xl', string> = {
+const MODAL_SIZE_CLASS: Record<'sm' | 'md' | 'lg' | 'xl' | '2xl', string> = {
   sm: 'max-w-sm',
   md: 'max-w-md',
   lg: 'max-w-lg',
   xl: 'max-w-2xl',
+  '2xl': 'max-w-4xl',
 };
 
 interface ModalDialogProps {
@@ -277,7 +278,7 @@ interface ModalDialogProps {
   ariaLabelledBy?: string;
   ariaDescribedBy?: string;
   role?: 'dialog' | 'alertdialog';
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
   disableClose?: boolean;
   hideCloseButton?: boolean;
   initialFocusRef?: RefObject<HTMLElement | null>;

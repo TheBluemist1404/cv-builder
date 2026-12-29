@@ -40,6 +40,12 @@ export { useSavedTemplates } from './use-saved-templates';
 export { useUpdateCv } from './use-update-cv';
 export { useUploadCvThumbnail } from './use-upload-cv-thumbnail';
 export {
+  useGetCvVersions,
+  useCreateCvVersion,
+  useRestoreCvVersion,
+  useDeleteCvVersion,
+} from './use-cv-versions';
+export {
   useAiStudioState,
   useUpdateAiConfig,
   useTestAiConnection,

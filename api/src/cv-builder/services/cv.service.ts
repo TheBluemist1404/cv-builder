@@ -59,7 +59,7 @@ function clonePlainObject<T>(value: T | undefined, fallback: Record<string, unkn
   return rest;
 }
 
-function cloneCvContents(source: CvDocument): Record<string, unknown> {
+export function cloneCvContents(source: CvDocument): Record<string, unknown> {
   const cloned: Record<string, unknown> = {
     description: source.description ?? '',
     personalDetails: clonePlainObject(source.personalDetails, {

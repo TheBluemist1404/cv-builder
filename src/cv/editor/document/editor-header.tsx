@@ -1,14 +1,16 @@
 import { Link } from '@tanstack/react-router';
-import { ChevronLeft, Download, FileText } from 'lucide-react';
+import { ChevronLeft, Download, FileText, History } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import Button from '../../components/button';
 import EditCvDetailsDialog from '../../components/edit-cv-details-dialog';
 import { useCvEditorStore } from '../cv-editor-store';
+import VersionHistoryDialog from '../history/version-history-dialog';
 
 interface EditorHeaderProps {
   pdfUrl: string;
   onRetrySave?: () => void;
+  onFlushSave?: () => Promise<void> | void;
 }
 
 export function sanitizeCvTitle(raw: string): string {
@@ -18,11 +20,15 @@ export function sanitizeCvTitle(raw: string): string {
 export default function EditorHeader({
   pdfUrl,
   onRetrySave,
+  onFlushSave,
 }: EditorHeaderProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const detailsTriggerRef = useRef<HTMLButtonElement>(null);
+  const historyTriggerRef = useRef<HTMLButtonElement>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
+  const cvId = useCvEditorStore((state) => state.cvId) ?? '';
   const title = useCvEditorStore((state) => state.cv?.title);
   const description = useCvEditorStore((state) => state.cv?.description);
   const isHydrated = useCvEditorStore((state) => state.isHydrated);
@@ -212,6 +218,18 @@ export default function EditorHeader({
       )}
 
       <div className="ml-auto flex flex-none items-center gap-2">
+        <button
+          ref={historyTriggerRef}
+          type="button"
+          disabled={!isHydrated || !cvId}
+          onClick={() => setHistoryOpen(true)}
+          aria-label="Version history"
+          className="inline-flex h-[34px] items-center justify-center gap-1.5 rounded-md border border-line bg-white px-2.5 text-[13px] font-medium text-primary transition-colors duration-150 ease-out hover:border-primary hover:bg-primary-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          <History className="size-4" aria-hidden="true" />
+          <span className="hidden sm:inline">History</span>
+        </button>
+
         <Button
           variant="primary"
           size="sm"
@@ -224,6 +242,14 @@ export default function EditorHeader({
           <span>Export PDF</span>
         </Button>
       </div>
+
+      <VersionHistoryDialog
+        open={historyOpen}
+        cvId={cvId}
+        returnFocusTo={historyTriggerRef}
+        onFlushSave={onFlushSave}
+        onClose={() => setHistoryOpen(false)}
+      />
     </header>
   );
 }

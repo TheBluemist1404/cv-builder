@@ -20,9 +20,11 @@ import { AuthGuard, Identity, User } from '../../auth';
 import { ObjectIdTransformPipe } from '../../object-id.pipe';
 
 import {
+  CreateCvVersionDto,
   CVCreateRequestDto,
   CVResponseDto,
   CVUpdateRequestDto,
+  CvVersionResponseDto,
   ListQueryDto,
   type PaginatedResponseDto,
   ThumbnailDownloadUrlResponseDto,
@@ -34,6 +36,7 @@ import {
   MAX_IMPORT_FILE_BYTES,
   type CvImportResponse,
 } from '../import';
+import { CvVersionService } from '../services/cv-version.service';
 import { CvService } from '../services/cv.service';
 
 @UseGuards(AuthGuard)
@@ -42,7 +45,15 @@ export class CvController {
   constructor(
     private readonly cvService: CvService,
     @Optional() private readonly cvImportService?: CvImportService,
+    @Optional() private readonly cvVersionService?: CvVersionService,
   ) {}
+
+  private requireVersionService(): CvVersionService {
+    if (!this.cvVersionService) {
+      throw new Error('CvVersionService is not configured.');
+    }
+    return this.cvVersionService;
+  }
 
   @Get('me')
   async getAllUserCvs(
@@ -199,12 +210,68 @@ export class CvController {
     });
   }
 
+  @Get(':id/versions')
+  async listVersions(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<CvVersionResponseDto[]> {
+    const versions = await this.requireVersionService().listVersions(cvId, user.userId);
+    return versions.map((version) =>
+      plainToInstance(CvVersionResponseDto, version, {
+        excludeExtraneousValues: true,
+      }),
+    );
+  }
+
+  @Post(':id/versions')
+  async createVersion(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @Body() body: CreateCvVersionDto,
+    @User() user: Identity,
+  ): Promise<CvVersionResponseDto> {
+    const version = await this.requireVersionService().createVersion(cvId, user.userId, {
+      label: body?.label,
+      source: body?.source,
+    });
+    return plainToInstance(CvVersionResponseDto, version, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  @Post(':id/versions/:versionId/restore')
+  async restoreVersion(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @Param('versionId', ObjectIdTransformPipe) versionId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<CVResponseDto> {
+    const restored = await this.requireVersionService().restoreVersion(
+      cvId,
+      versionId,
+      user.userId,
+    );
+    return plainToInstance(CVResponseDto, restored, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  @Delete(':id/versions/:versionId')
+  async deleteVersion(
+    @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
+    @Param('versionId', ObjectIdTransformPipe) versionId: Types.ObjectId,
+    @User() user: Identity,
+  ): Promise<void> {
+    await this.requireVersionService().deleteVersion(cvId, versionId, user.userId);
+  }
+
   @Patch(':id')
   async updateCvById(
     @Param('id', ObjectIdTransformPipe) cvId: Types.ObjectId,
     @Body() updateData: CVUpdateRequestDto,
     @User() user: Identity,
   ): Promise<CVResponseDto> {
+    if (this.cvVersionService) {
+      await this.cvVersionService.maybeCreateAutoSnapshot(cvId, user.userId).catch(() => undefined);
+    }
     const updatedCv = await this.cvService.updateCvById(cvId, user.userId, updateData);
     return plainToInstance(CVResponseDto, updatedCv, {
       excludeExtraneousValues: true,

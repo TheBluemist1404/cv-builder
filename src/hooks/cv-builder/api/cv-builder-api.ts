@@ -2,6 +2,8 @@ import axios from 'axios';
 
 import type {
   CvType,
+  CvVersionSource,
+  CvVersionType,
   ImportCvResponse,
   PaginatedResponse,
   TemplateType,
@@ -200,4 +202,41 @@ export async function confirmCvPhotoUpload(cvId: string) {
 
 export async function deleteCvPhoto(cvId: string) {
   await cvBuilderApi.delete(`${CV_BUILDER_CV_API_PREFIX}/${cvId}/photo`);
+}
+
+export async function getCvVersions(cvId: string): Promise<CvVersionType[]> {
+  const response = await cvBuilderApi.get<CvVersionType[]>(
+    `${CV_BUILDER_CV_API_PREFIX}/${cvId}/versions`,
+  );
+  return response.data;
+}
+
+export async function createCvVersion(
+  cvId: string,
+  payload?: { label?: string; source?: CvVersionSource },
+): Promise<CvVersionType> {
+  const response = await cvBuilderApi.post<CvVersionType>(
+    `${CV_BUILDER_CV_API_PREFIX}/${cvId}/versions`,
+    payload ?? {},
+  );
+  return response.data;
+}
+
+export async function restoreCvVersion(
+  cvId: string,
+  versionId: string,
+): Promise<CvType> {
+  const response = await cvBuilderApi.post<CvType>(
+    `${CV_BUILDER_CV_API_PREFIX}/${cvId}/versions/${versionId}/restore`,
+  );
+  return response.data;
+}
+
+export async function deleteCvVersion(
+  cvId: string,
+  versionId: string,
+): Promise<void> {
+  await cvBuilderApi.delete(
+    `${CV_BUILDER_CV_API_PREFIX}/${cvId}/versions/${versionId}`,
+  );
 }

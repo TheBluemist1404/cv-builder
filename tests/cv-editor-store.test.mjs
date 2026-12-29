@@ -8,6 +8,7 @@ import {
   reduceMarkSaveError,
   reduceMarkSaved,
   reduceMarkSaving,
+  reduceReplaceCv,
   reduceSyncCvServerFields,
   reduceUpdateCvField,
   shouldScheduleAutosave,
@@ -184,5 +185,30 @@ test('reduceSyncCvServerFields updates server metadata without dirtying autosave
   assert.equal(state.revision, 0);
   assert.equal(state.isDirty, false);
   assert.equal(state.saveStatus, 'saved');
+  assert.equal(shouldScheduleAutosave(state), false);
+});
+
+test('reduceReplaceCv replaces hydrated CV cleanly without marking dirty or triggering autosave', () => {
+  let state = reduceInitCv('cv-1', makeCv({ title: '' }));
+  state = reduceHydrateCv(state, 'cv-1', makeCv({ title: 'Current Title' }));
+  state = reduceUpdateCvField(state, 'title', 'Unsaved Draft');
+  assert.equal(state.isDirty, true);
+
+  const restored = makeCv({ title: 'Restored v1' });
+  delete restored.customSections;
+
+  // Mismatched cvId is ignored
+  assert.equal(reduceReplaceCv(state, 'cv-other', restored, '15:10'), state);
+
+  state = reduceReplaceCv(state, 'cv-1', restored, '15:10');
+  assert.equal(state.cv?.title, 'Restored v1');
+  assert.deepEqual(state.cv?.customSections, []);
+  assert.equal(state.isHydrated, true);
+  assert.equal(state.isDirty, false);
+  assert.equal(state.savedRevision, state.revision);
+  assert.equal(state.inFlightRevision, null);
+  assert.equal(state.saveStatus, 'saved');
+  assert.equal(state.saveError, null);
+  assert.equal(state.lastSavedAt, '15:10');
   assert.equal(shouldScheduleAutosave(state), false);
 });

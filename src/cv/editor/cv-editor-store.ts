@@ -12,6 +12,7 @@ import {
   reduceMarkSaveError,
   reduceMarkSaved,
   reduceMarkSaving,
+  reduceReplaceCv,
   reduceSyncCvServerFields,
   reduceUpdateCvField,
 } from './cv-editor-state';
@@ -19,6 +20,7 @@ import {
 type CvEditorStore = CvEditorState & {
   initCv: (cvId: string) => void;
   hydrateCv: (cvId: string, cv: CvType) => void;
+  replaceCv: (cvId: string, cv: CvType) => void;
   resetCv: () => void;
 
   updateCvField: <K extends keyof CvType>(key: K, value: CvType[K]) => void;
@@ -34,6 +36,8 @@ export const useCvEditorStore = create<CvEditorStore>((set) => ({
   initCv: (cvId) => set(reduceInitCv(cvId, createEmptyCv(cvId))),
 
   hydrateCv: (cvId, cv) => set((state) => reduceHydrateCv(state, cvId, cv)),
+
+  replaceCv: (cvId, cv) => set((state) => reduceReplaceCv(state, cvId, cv)),
 
   resetCv: () => set(initialCvEditorState),
 

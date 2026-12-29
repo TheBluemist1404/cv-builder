@@ -405,7 +405,11 @@ export default function Editor() {
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-ground">
       <h1 className="sr-only">Edit CV</h1>
-      <EditorHeader pdfUrl={pdfUrl} onRetrySave={() => void persistCv()} />
+      <EditorHeader
+        pdfUrl={pdfUrl}
+        onRetrySave={() => void persistCv()}
+        onFlushSave={persistCv}
+      />
 
       <div
         role="tablist"

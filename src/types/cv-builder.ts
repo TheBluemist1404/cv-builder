@@ -207,6 +207,37 @@ export interface AiImproveTextResponse {
   latencyMs: number;
 }
 
+export type CvVersionSource =
+  | 'manual'
+  | 'auto'
+  | 'ai-before-apply'
+  | 'restore-backup';
+
+export interface CvVersionSnapshot {
+  templateId: string;
+  title: string;
+  description: string;
+  style?: CvStyleType;
+  personalDetails: PersonalDetailsType;
+  professionalSummary: ProfessionalSummaryType;
+  education: EducationType[];
+  workExperience: WorkExperienceType[];
+  socialLinks: SocialLinkType[];
+  skills: SkillType[];
+  projects: ProjectType[];
+  customSections: CustomSectionType[];
+}
+
+export interface CvVersionType {
+  id: string;
+  cvId: string;
+  versionNumber: number;
+  label: string;
+  source: CvVersionSource;
+  snapshot: CvVersionSnapshot;
+  createdAt: string;
+}
+
 export interface CvImportMeta {
   sourceFormat: string;
   textExtractor: string;

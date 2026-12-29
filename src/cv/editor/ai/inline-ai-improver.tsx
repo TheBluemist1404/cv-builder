@@ -4,7 +4,11 @@ import { AlertCircle, Loader2, Sparkles } from 'lucide-react';
 import { useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
-import { useAiStudioState, useImproveCvText } from '@/hooks/cv-builder';
+import {
+  useAiStudioState,
+  useCreateCvVersion,
+  useImproveCvText,
+} from '@/hooks/cv-builder';
 import type {
   AiImproveContext,
   AiImproveMode,
@@ -13,6 +17,7 @@ import type {
 } from '@/types/cv-builder';
 import { ModalDialog } from '@/ui';
 
+import { useCvEditorStore } from '../cv-editor-store';
 import {
   RICH_TEXT_PREFIX,
   richTextToPlainLines,
@@ -77,8 +82,10 @@ export function InlineAiImproveButton({
   const [result, setResult] = useState<AiImproveTextResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
 
+  const cvId = useCvEditorStore((state) => state.cvId);
   const { data: studioState } = useAiStudioState();
   const improveMutation = useImproveCvText();
+  const createVersionMutation = useCreateCvVersion();
 
   const plainText = useMemo(() => richTextToPlainLines(value), [value]);
   const isTextEmpty = plainText.trim().length === 0;
@@ -137,6 +144,15 @@ export function InlineAiImproveButton({
 
   function handleApply() {
     if (!result) return;
+    if (cvId) {
+      void createVersionMutation
+        .mutateAsync({
+          cvId,
+          source: 'ai-before-apply',
+          label: `Before AI edit · ${itemLabel}`.slice(0, 120),
+        })
+        .catch(() => undefined);
+    }
     onApply(result.improvedText);
     setOpen(false);
     resetModalState();
