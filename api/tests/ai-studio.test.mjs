@@ -19,6 +19,7 @@ const {
   AiRuntimeService,
   TestAiConfigDto,
   UpdateAiConfigDto,
+  buildCliInvocationSpec,
   parseAgyModelsOutput,
   parseGrokModelsOutput,
   parseImproveTextResponse,
@@ -730,4 +731,76 @@ test('AiAssistantService and AiController.improveText enforce validation, suppor
     controller.improveText({ section: 'summary', text: 'Worked on payment microservices.' }),
     BadGatewayException,
   );
+});
+
+test('buildCliInvocationSpec orders flags and delivers prompts safely across all 5 CLI providers', () => {
+  const prompt = 'System instructions\n\nUser prompt text';
+
+  // agy: --output-format text precedes -p, -p is followed directly by prompt, stdinText is undefined
+  const agyDefault = buildCliInvocationSpec('agy', prompt);
+  assert.equal(agyDefault.stdinText, undefined);
+  assert.deepEqual(agyDefault.args, [
+    '--output-format',
+    'text',
+    '--disable-slash-commands',
+    '-p',
+    prompt,
+  ]);
+  const agyWithModel = buildCliInvocationSpec('agy', prompt, '  gemini-4-neon-medium  ');
+  assert.equal(agyWithModel.stdinText, undefined);
+  assert.deepEqual(agyWithModel.args, [
+    '--output-format',
+    'text',
+    '--disable-slash-commands',
+    '--model',
+    'gemini-4-neon-medium',
+    '-p',
+    prompt,
+  ]);
+
+  // claude: -p is last arg, prompt piped via stdin
+  const claudeDefault = buildCliInvocationSpec('claude', prompt);
+  assert.equal(claudeDefault.stdinText, prompt);
+  assert.deepEqual(claudeDefault.args, ['--output-format', 'text', '-p']);
+  const claudeWithModel = buildCliInvocationSpec('claude', prompt, 'sonnet');
+  assert.equal(claudeWithModel.stdinText, prompt);
+  assert.deepEqual(claudeWithModel.args, ['--output-format', 'text', '--model', 'sonnet', '-p']);
+
+  // grok: -p is last arg so optional prompt never consumes --output-format, prompt piped via stdin
+  const grokDefault = buildCliInvocationSpec('grok', prompt);
+  assert.equal(grokDefault.stdinText, prompt);
+  assert.deepEqual(grokDefault.args, [
+    '--output-format',
+    'plain',
+    '--no-plan',
+    '--disable-web-search',
+    '-p',
+  ]);
+  const grokWithModel = buildCliInvocationSpec('grok', prompt, 'grok-3');
+  assert.equal(grokWithModel.stdinText, prompt);
+  assert.deepEqual(grokWithModel.args, [
+    '--output-format',
+    'plain',
+    '--no-plan',
+    '--disable-web-search',
+    '--model',
+    'grok-3',
+    '-p',
+  ]);
+
+  // codex: exec ... - with prompt on stdin
+  const codexDefault = buildCliInvocationSpec('codex', prompt);
+  assert.equal(codexDefault.stdinText, prompt);
+  assert.deepEqual(codexDefault.args, ['exec', '-']);
+  const codexWithModel = buildCliInvocationSpec('codex', prompt, 'o3');
+  assert.equal(codexWithModel.stdinText, prompt);
+  assert.deepEqual(codexWithModel.args, ['exec', '--model', 'o3', '-']);
+
+  // gemini: --model precedes -p '' with prompt on stdin
+  const geminiDefault = buildCliInvocationSpec('gemini', prompt);
+  assert.equal(geminiDefault.stdinText, prompt);
+  assert.deepEqual(geminiDefault.args, ['-p', '']);
+  const geminiWithModel = buildCliInvocationSpec('gemini', prompt, 'gemini-2.5-pro');
+  assert.equal(geminiWithModel.stdinText, prompt);
+  assert.deepEqual(geminiWithModel.args, ['--model', 'gemini-2.5-pro', '-p', '']);
 });

@@ -20,31 +20,66 @@ const WINDOWS_SCRIPT_EXT = /\.(cmd|bat)$/i;
 const WINDOWS_EXECUTABLE_EXT = /\.(exe|cmd|bat)$/i;
 const AUTH_ERROR_REGEX = /not authenticated|login required|sign in/i;
 
-const CLI_ARG_BUILDERS: Record<CliAiProviderId, (model?: string) => string[]> = {
-  agy: (model) => [
-    '-p',
-    '--output-format',
-    'text',
-    '--disable-slash-commands',
-    ...(model ? ['--model', model] : []),
-  ],
-  claude: (model) => [
-    '-p',
-    '--output-format',
-    'text',
-    ...(model ? ['--model', model] : []),
-  ],
-  grok: (model) => [
-    '-p',
-    '--output-format',
-    'plain',
-    '--no-plan',
-    '--disable-web-search',
-    ...(model ? ['--model', model] : []),
-  ],
-  codex: (model) => ['exec', ...(model ? ['--model', model] : []), '-'],
-  gemini: (model) => ['-p', '', ...(model ? ['--model', model] : [])],
-};
+export interface CliInvocationSpec {
+  args: string[];
+  stdinText?: string;
+}
+
+export function buildCliInvocationSpec(
+  provider: CliAiProviderId,
+  prompt: string,
+  model?: string,
+): CliInvocationSpec {
+  const cleanModel = model?.trim() || undefined;
+  switch (provider) {
+    case 'agy':
+      // agy uses Go flag.String: -p requires the prompt argument directly (stdin is ignored).
+      return {
+        args: [
+          '--output-format',
+          'text',
+          '--disable-slash-commands',
+          ...(cleanModel ? ['--model', cleanModel] : []),
+          '-p',
+          prompt,
+        ],
+      };
+    case 'claude':
+      // Place -p last so it never consumes another flag, and pipe prompt via stdin.
+      return {
+        args: [
+          '--output-format',
+          'text',
+          ...(cleanModel ? ['--model', cleanModel] : []),
+          '-p',
+        ],
+        stdinText: prompt,
+      };
+    case 'grok':
+      // Place -p last so optional [<PROMPT>] never consumes --output-format; pipe via stdin.
+      return {
+        args: [
+          '--output-format',
+          'plain',
+          '--no-plan',
+          '--disable-web-search',
+          ...(cleanModel ? ['--model', cleanModel] : []),
+          '-p',
+        ],
+        stdinText: prompt,
+      };
+    case 'codex':
+      return {
+        args: ['exec', ...(cleanModel ? ['--model', cleanModel] : []), '-'],
+        stdinText: prompt,
+      };
+    case 'gemini':
+      return {
+        args: [...(cleanModel ? ['--model', cleanModel] : []), '-p', ''],
+        stdinText: prompt,
+      };
+  }
+}
 
 function spawnInvocation(binaryPath: string, args: string[]): {
   command: string;
@@ -203,12 +238,11 @@ export async function probeCliModels(
 }
 
 export async function runCliCompletion(input: CliCompletionInput): Promise<string> {
-  const buildArgs = CLI_ARG_BUILDERS[input.provider];
-  const cliArgs = buildArgs(input.model?.trim() || undefined);
-  const inv = spawnInvocation(input.binaryPath, cliArgs);
   const combinedPrompt = [input.systemPrompt.trim(), input.userPrompt.trim()]
     .filter(Boolean)
     .join('\n\n');
+  const spec = buildCliInvocationSpec(input.provider, combinedPrompt, input.model);
+  const inv = spawnInvocation(input.binaryPath, spec.args);
 
   return new Promise<string>((resolve, reject) => {
     let settled = false;
@@ -221,7 +255,11 @@ export async function runCliCompletion(input: CliCompletionInput): Promise<strin
     const child = spawn(inv.command, inv.args, {
       shell: false,
       windowsHide: true,
-      stdio: ['pipe', 'pipe', 'pipe'],
+      stdio: [
+        spec.stdinText !== undefined ? 'pipe' : 'ignore',
+        'pipe',
+        'pipe',
+      ] as ['pipe' | 'ignore', 'pipe', 'pipe'],
     });
 
     const finish = (err?: Error, value?: string) => {
@@ -238,7 +276,7 @@ export async function runCliCompletion(input: CliCompletionInput): Promise<strin
       finish(new Error(`${input.provider} CLI timed out after ${input.timeoutMs}ms.`));
     }, input.timeoutMs);
 
-    child.stdout.on('data', (chunk: Buffer) => {
+    child.stdout?.on('data', (chunk: Buffer) => {
       if (stdoutBytes >= MAX_OUTPUT_BYTES) return;
       const slice =
         stdoutBytes + chunk.length > MAX_OUTPUT_BYTES
@@ -248,7 +286,7 @@ export async function runCliCompletion(input: CliCompletionInput): Promise<strin
       stdoutChunks.push(slice);
     });
 
-    child.stderr.on('data', (chunk: Buffer) => {
+    child.stderr?.on('data', (chunk: Buffer) => {
       if (stderrBytes >= MAX_OUTPUT_BYTES) return;
       const slice =
         stderrBytes + chunk.length > MAX_OUTPUT_BYTES
@@ -256,10 +294,6 @@ export async function runCliCompletion(input: CliCompletionInput): Promise<strin
           : chunk;
       stderrBytes += slice.length;
       stderrChunks.push(slice);
-    });
-
-    child.stdin.on('error', () => {
-      // Ignore EPIPE if process exits before reading all stdin; close handler reports exit code.
     });
 
     child.on('error', (error) => {
@@ -291,8 +325,13 @@ export async function runCliCompletion(input: CliCompletionInput): Promise<strin
       finish(undefined, stdoutText);
     });
 
-    child.stdin.write(combinedPrompt, 'utf8');
-    child.stdin.end();
+    if (spec.stdinText !== undefined && child.stdin) {
+      child.stdin.on('error', () => {
+        // Ignore EPIPE if process exits before reading all stdin; close handler reports exit code.
+      });
+      child.stdin.write(spec.stdinText, 'utf8');
+      child.stdin.end();
+    }
   });
 }
 
