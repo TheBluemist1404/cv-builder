@@ -1,7 +1,7 @@
 #set page(paper: "a4", margin: {{#if style}}{{#if style.marginX}}(x: {{style.marginX}}, y: {{style.marginY}}){{else}}(x: 0.52in, y: 0.52in){{/if}}{{else}}(x: 0.52in, y: 0.52in){{/if}});
 #set text(font: "{{#if style}}{{#if style.fontFamily}}{{style.fontFamily}}{{else}}New Computer Modern{{/if}}{{else}}New Computer Modern{{/if}}", size: 9.3pt, fill: rgb("#292524"));
-#set par(justify: true, leading: 0.58em, spacing: 0.58em);
-#set list(indent: 0.55em, body-indent: 0.45em, spacing: 0.36em);
+#set par(justify: true, leading: 0.68em, spacing: 0.68em);
+#set list(indent: 0.6em, body-indent: 0.5em, spacing: 0.52em);
 
 #let ink = rgb("#292524");
 #let coral = rgb("{{#if style}}{{#if style.accentColor}}{{style.accentColor}}{{else}}#c2415d{{/if}}{{else}}#c2415d{{/if}}");
@@ -10,8 +10,8 @@
 
 #let main_heading(title) = block(
   width: 100%,
-  above: 1.25em,
-  below: 0.45em,
+  above: 1.5em,
+  below: 0.7em,
   sticky: true,
 )[
   #text(size: 11pt, weight: "bold", fill: coral)[#title]
@@ -19,9 +19,9 @@
 
 #let sidebar_heading(title) = block(
   width: 100%,
-  above: 1.05em,
-  below: 0.42em,
-  inset: (top: 5pt),
+  above: 1.3em,
+  below: 0.6em,
+  inset: (top: 6pt),
   stroke: (top: 0.65pt + coral),
   sticky: true,
 )[
@@ -37,7 +37,7 @@
   #grid(
     columns: (1fr, auto),
     column-gutter: 9pt,
-    row-gutter: 2pt,
+    row-gutter: 4.5pt,
     align: (left, right),
     ..rows
   )
@@ -47,12 +47,12 @@
 #block(
   width: 100%,
   stroke: (left: 4pt + coral),
-  inset: (left: 12pt, y: 2pt),
-  below: 0.9em,
+  inset: (left: 12pt, y: 3pt),
+  below: 1.15em,
 )[
   #set par(justify: false)
   #set text(hyphenate: false)
-  #block(above: 0pt, below: 0.2em)[
+  #block(above: 0pt, below: 0.55em)[
     #text(size: 25pt, weight: "bold", fill: ink)[
       {{personalDetails.firstName}} {{personalDetails.lastName}}
     ]
@@ -108,7 +108,7 @@
         {{#if @first}}
         #sidebar_heading[SKILLS]
         {{/if}}
-        #block(width: 100%, above: 0pt, below: 0.32em)[
+        #block(width: 100%, above: 0pt, below: 0.55em)[
           #text(weight: "bold")[{{skill}}]{{#if description}} \ {{description}}{{/if}}
         ]
       {{/each}}
@@ -117,21 +117,21 @@
         {{#if @first}}
         #sidebar_heading[EDUCATION]
         {{/if}}
-        #block(width: 100%, above: 0pt, below: 0.65em)[
-          {{#if degree}}#block(width: 100%, above: 0pt, below: 0.15em)[#text(weight: "bold")[{{degree}}]]{{/if}}
-          {{#if school}}#block(width: 100%, above: 0pt, below: 0.15em)[{{school}}]{{/if}}
+        #block(width: 100%, above: 0pt, below: 0.85em)[
+          {{#if degree}}#block(width: 100%, above: 0pt, below: 0.2em)[#text(weight: "bold")[{{degree}}]]{{/if}}
+          {{#if school}}#block(width: 100%, above: 0pt, below: 0.2em)[{{school}}]{{/if}}
           {{#if startDate}}
-          #block(width: 100%, above: 0pt, below: 0.15em)[#text(size: 8.3pt, fill: muted)[{{startDate}}{{#if endDate}} - {{endDate}}{{/if}}]]
+          #block(width: 100%, above: 0pt, below: 0.2em)[#text(size: 8.3pt, fill: muted)[{{startDate}}{{#if endDate}} - {{endDate}}{{/if}}]]
           {{else}}
           {{#if endDate}}
-          #block(width: 100%, above: 0pt, below: 0.15em)[#text(size: 8.3pt, fill: muted)[{{endDate}}]]
+          #block(width: 100%, above: 0pt, below: 0.2em)[#text(size: 8.3pt, fill: muted)[{{endDate}}]]
           {{/if}}
           {{/if}}
           {{#if address}}
-          #block(width: 100%, above: 0pt, below: 0.15em)[#text(size: 8.3pt, fill: muted)[{{address}}]]
+          #block(width: 100%, above: 0pt, below: 0.2em)[#text(size: 8.3pt, fill: muted)[{{address}}]]
           {{/if}}
           {{#if description}}
-          #block(width: 100%, above: 0.35em, below: 0pt)[
+          #block(width: 100%, above: 0.5em, below: 0pt)[
             {{description}}
           ]
           {{/if}}
@@ -141,10 +141,10 @@
   ],
   [
     {{#if professionalSummary.summary}}
-    #block(width: 100%, above: 0pt, below: 0.45em, sticky: true)[
+    #block(width: 100%, above: 0pt, below: 0.6em, sticky: true)[
       #text(size: 11pt, weight: "bold", fill: coral)[ABOUT]
     ]
-    #block(width: 100%, above: 0pt, below: 0.8em)[
+    #block(width: 100%, above: 0pt, below: 0.85em)[
       {{professionalSummary.summary}}
     ]
     {{/if}}
@@ -153,14 +153,14 @@
       {{#if @first}}
       #main_heading[EXPERIENCE]
       {{/if}}
-      #block(width: 100%, above: 0pt, below: 0.8em)[
+      #block(width: 100%, above: 0pt, below: 1.15em)[
         #entry_header((
           [#text(size: 10pt, weight: "bold")[{{jobTitle}}]],
           [#text(size: 8.5pt, fill: muted)[{{#if startDate}}{{startDate}}{{#if endDate}} - {{endDate}}{{/if}}{{else}}{{#if endDate}}{{endDate}}{{/if}}{{/if}}]],
           {{#if employer}}[#text(fill: coral, weight: "bold")[{{employer}}]], [#text(fill: muted)[{{address}}]],{{else}}{{#if address}}[], [#text(fill: muted)[{{address}}]],{{/if}}{{/if}}
         ))
         {{#if description}}
-        #block(width: 100%, above: 0.35em, below: 0pt)[
+        #block(width: 100%, above: 0.6em, below: 0pt)[
           {{description}}
         ]
         {{/if}}
@@ -171,14 +171,14 @@
       {{#if @first}}
       #main_heading[SELECTED WORK]
       {{/if}}
-      #block(width: 100%, above: 0pt, below: 0.8em)[
+      #block(width: 100%, above: 0pt, below: 1.15em)[
         #entry_header((
           [#text(weight: "bold")[{{projectName}}]],
           [#text(size: 8.5pt, fill: muted)[{{#if startDate}}{{startDate}}{{#if endDate}} - {{endDate}}{{/if}}{{else}}{{#if endDate}}{{endDate}}{{/if}}{{/if}}]],
           {{#if builtAt}}[#text(fill: coral)[{{builtAt}}]], [],{{/if}}
         ))
         {{#if description}}
-        #block(width: 100%, above: 0.35em, below: 0pt)[
+        #block(width: 100%, above: 0.6em, below: 0pt)[
           {{description}}
         ]
         {{/if}}
@@ -190,7 +190,7 @@
       #main_heading[{{sectionTitle}}]
       {{/if}}
       {{#if sectionContent}}
-      #block(width: 100%, above: 0pt, below: 0.8em)[
+      #block(width: 100%, above: 0pt, below: 1.15em)[
         {{sectionContent}}
       ]
       {{/if}}
