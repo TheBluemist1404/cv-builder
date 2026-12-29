@@ -3,6 +3,7 @@ import Handlebars from 'handlebars';
 import type { CvType } from '@/types/cv-builder';
 
 import formatDate from './format-date';
+import { formatDisplayLink, formatSafeTypstHref } from './format-link';
 import { richTextToTypst } from './rich-text';
 import { escapeTypstText } from './typst-escape';
 
@@ -110,6 +111,7 @@ type TypstTemplateSchema = {
   socialLinks: Array<{
     label: string;
     link: string;
+    href: string;
   }>;
   skills: Array<{
     skill: string; // Skill category (e.g., "Languages", "Libraries or Frameworks")
@@ -186,7 +188,8 @@ export function transformCvToTypstSchema(
     socialLinks:
       cv.socialLinks?.map((item) => ({
         label: escapeTypstText(item.label),
-        link: escapeTypstText(item.link),
+        link: escapeTypstText(formatDisplayLink(item.link)),
+        href: formatSafeTypstHref(item.link),
       })) || [],
     skills:
       cv.skills?.map((item) => ({

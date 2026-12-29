@@ -47,7 +47,7 @@
   #let contactItems = (
     {{#if personalDetails.email}}[{{personalDetails.email}}],{{/if}}
     {{#if personalDetails.phoneNumber}}[{{personalDetails.phoneNumber}}],{{/if}}
-    {{#each socialLinks}}{{#if link}}[{{#if label}}{{label}}: {{/if}}{{link}}],{{/if}}{{/each}}
+    {{#each socialLinks}}{{#if link}}[{{#if href}}#link("{{href}}")[{{link}}]{{else}}{{link}}{{/if}}],{{/if}}{{/each}}
   )
   #if contactItems.len() > 0 [
     #block(above: 0pt, below: 0pt)[#text(size: 8.7pt)[#contactItems.join([  |  ])]]

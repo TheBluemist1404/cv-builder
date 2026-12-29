@@ -8,6 +8,10 @@ import formatDate, {
   formatDateRange,
 } from '../src/cv/editor/document/utils/format-date.ts';
 import formatDateToInputDate from '../src/cv/editor/document/utils/format-input-date.ts';
+import {
+  formatDisplayLink,
+  formatSafeTypstHref,
+} from '../src/cv/editor/document/utils/format-link.ts';
 import { escapeTypstText } from '../src/cv/editor/document/utils/typst-escape.ts';
 
 test('escapeTypstText escapes Typst markup and comment sequences literally', () => {
@@ -194,4 +198,116 @@ test('templates preserve default style when unset and apply safe style overrides
   assert.ok(harvardCustom.includes('margin: (x: 0.48in, y: 0.45in)'));
   assert.ok(harvardCustom.includes('font: "Libertinus Serif"'));
   assert.ok(harvardCustom.includes('#let accent = rgb("#0B2878");'));
+});
+
+test('formatDisplayLink and formatSafeTypstHref format clean safe links', () => {
+  assert.equal(
+    formatDisplayLink('https://www.linkedin.com/in/hoàng-vũ-lê-271285348/'),
+    'linkedin.com/in/hoàng-vũ-lê-271285348',
+  );
+  assert.equal(
+    formatDisplayLink('http://github.com/TheBluemist1404///'),
+    'github.com/TheBluemist1404',
+  );
+  assert.equal(
+    formatDisplayLink('  thebluemist.me/  '),
+    'thebluemist.me',
+  );
+  assert.equal(formatDisplayLink(''), '');
+
+  assert.equal(
+    formatSafeTypstHref('https://linkedin.com/in/hoàng-vũ-lê-271285348'),
+    'https://linkedin.com/in/hoàng-vũ-lê-271285348',
+  );
+  assert.equal(
+    formatSafeTypstHref('github.com/TheBluemist1404'),
+    'https://github.com/TheBluemist1404',
+  );
+  assert.equal(formatSafeTypstHref('javascript:alert(1)'), '');
+  assert.equal(formatSafeTypstHref('data:text/html,hi'), '');
+  assert.equal(formatSafeTypstHref('https://example.com/has space'), '');
+  assert.equal(
+    formatSafeTypstHref('https://example.com/a"b\\c'),
+    'https://example.com/a\\"b\\\\c',
+  );
+});
+
+test('all 6 templates omit socialLinks label and render clean clickable links', () => {
+  const templateNames = [
+    'academic-research.typ',
+    'creative-sidebar.typ',
+    'executive-classic.typ',
+    'harvard-resume.typ',
+    'modern-professional.typ',
+    'technical-precision.typ',
+  ];
+
+  const socialLinks = [
+    {
+      label: 'LinkedInProfileLabel',
+      link: escapeTypstText(
+        formatDisplayLink('https://linkedin.com/in/hoàng-vũ-lê-271285348'),
+      ),
+      href: formatSafeTypstHref('https://linkedin.com/in/hoàng-vũ-lê-271285348'),
+    },
+    {
+      label: 'GitHubProfileLabel',
+      link: escapeTypstText(
+        formatDisplayLink('https://github.com/TheBluemist1404'),
+      ),
+      href: formatSafeTypstHref('https://github.com/TheBluemist1404'),
+    },
+  ];
+
+  const data = {
+    hasPhoto: false,
+    style: { accentColor: '', fontFamily: '', marginX: '', marginY: '' },
+    personalDetails: {
+      jobTitle: 'Fullstack Developer',
+      firstName: 'Vu',
+      lastName: 'Le Hoang',
+      email: escapeTypstText('hoang@example.com'),
+      phoneNumber: escapeTypstText('(+84) 934862120'),
+    },
+    professionalSummary: { summary: '' },
+    education: [],
+    workExperience: [],
+    socialLinks,
+    skills: [],
+    projects: [],
+    customSections: [],
+  };
+
+  for (const name of templateNames) {
+    const compile = Handlebars.compile(
+      fs.readFileSync(`templates/${name}`, 'utf8'),
+      { strict: true, noEscape: true },
+    );
+    const rendered = compile(data);
+
+    assert.ok(
+      !rendered.includes('LinkedInProfileLabel'),
+      `${name} should not render socialLinks label`,
+    );
+    assert.ok(
+      !rendered.includes('GitHubProfileLabel'),
+      `${name} should not render socialLinks label`,
+    );
+    assert.ok(
+      rendered.includes('#link("https://linkedin.com/in/hoàng-vũ-lê-271285348")'),
+      `${name} should render clickable LinkedIn href`,
+    );
+    assert.ok(
+      rendered.includes('#link("https://github.com/TheBluemist1404")'),
+      `${name} should render clickable GitHub href`,
+    );
+    assert.ok(
+      rendered.includes('linkedin.com/in/hoàng-vũ-lê-271285348'),
+      `${name} should display clean LinkedIn path`,
+    );
+    assert.ok(
+      rendered.includes('github.com/TheBluemist1404'),
+      `${name} should display clean GitHub path`,
+    );
+  }
 });

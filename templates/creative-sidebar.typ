@@ -99,7 +99,7 @@
       {{#each socialLinks}}
         {{#if link}}
         #block(width: 100%, above: 0pt, below: 0.3em)[
-          {{#if label}}#text(weight: "bold")[{{label}}] \ {{/if}}{{link}}
+          {{#if href}}#link("{{href}}")[{{link}}]{{else}}{{link}}{{/if}}
         ]
         {{/if}}
       {{/each}}

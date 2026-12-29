@@ -7,6 +7,10 @@ import init, {
 import Handlebars from 'handlebars';
 
 import formatDate from '../src/cv/editor/document/utils/format-date.ts';
+import {
+  formatDisplayLink,
+  formatSafeTypstHref,
+} from '../src/cv/editor/document/utils/format-link.ts';
 import { richTextToTypst } from '../src/cv/editor/document/utils/rich-text.ts';
 import { escapeTypstText } from '../src/cv/editor/document/utils/typst-escape.ts';
 
@@ -105,7 +109,8 @@ function transformFixtureToTypstSchema(cv) {
     })),
     socialLinks: (cv.socialLinks || []).map((item) => ({
       label: escapeTypstText(item.label),
-      link: escapeTypstText(item.link),
+      link: escapeTypstText(formatDisplayLink(item.link)),
+      href: formatSafeTypstHref(item.link),
     })),
     skills: (cv.skills || []).map((item) => ({
       skill: escapeTypstText(item.skill),
