@@ -43,4 +43,5 @@ export {
   useAiStudioState,
   useUpdateAiConfig,
   useTestAiConnection,
+  useRefreshAiProviders,
 } from './use-ai-studio';

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth';
-import { TestAiConfigDto, UpdateAiConfigDto } from './ai.dto';
+import { AiRefreshRequestDto, TestAiConfigDto, UpdateAiConfigDto } from './ai.dto';
 import { AiRuntimeService } from './ai-runtime.service';
 import type { AiStudioStateResponse, AiTestResponse } from './ai.types';
 
@@ -22,6 +22,13 @@ export class AiController {
   ): Promise<AiStudioStateResponse> {
     await this.aiRuntimeService.updateConfig(body);
     return this.aiRuntimeService.getStudioState();
+  }
+
+  @Post('refresh')
+  async refreshProviders(
+    @Body() body: AiRefreshRequestDto,
+  ): Promise<AiStudioStateResponse> {
+    return this.aiRuntimeService.refreshProviders(body?.provider, body?.ollamaUrl);
   }
 
   @Post('test')

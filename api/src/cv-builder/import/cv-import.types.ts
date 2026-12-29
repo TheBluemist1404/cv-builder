@@ -5,6 +5,7 @@ export type ExtractedCvDraft = Omit<CreateCvInput, 'userId' | 'templateId'>;
 export type CvImportParserEngine =
   | 'heuristic'
   | 'ollama'
+  | 'agy'
   | 'claude'
   | 'codex'
   | 'gemini'

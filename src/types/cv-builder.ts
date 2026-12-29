@@ -109,6 +109,7 @@ export type PaginatedResponse<T> = {
 
 export type AiProviderId =
   | 'ollama'
+  | 'agy'
   | 'claude'
   | 'codex'
   | 'gemini'
@@ -127,9 +128,11 @@ export interface AiConfig {
 
 export interface DetectedOllamaModel {
   name: string;
+  label?: string;
   sizeBytes?: number;
   parameterSize?: string;
 }
+export type DetectedAiModel = DetectedOllamaModel;
 
 export interface DetectedAiProvider {
   id: AiProviderId;
@@ -139,8 +142,10 @@ export interface DetectedAiProvider {
   statusText: string;
   binaryPath?: string;
   version?: string;
-  models?: DetectedOllamaModel[];
+  models?: DetectedAiModel[];
   installHint?: string;
+  checkedAt?: string;
+  needsAuth?: boolean;
 }
 
 export interface AiStudioStateResponse {

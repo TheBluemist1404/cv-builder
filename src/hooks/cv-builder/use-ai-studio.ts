@@ -5,10 +5,11 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import type { AiConfig, AiTestRequest } from '@/types/cv-builder';
+import type { AiConfig, AiProviderId, AiTestRequest } from '@/types/cv-builder';
 
 import {
   getAiStudioState,
+  refreshAiProviders,
   testAiConnection,
   updateAiConfig,
 } from './api/ai-studio-api';
@@ -42,5 +43,24 @@ export function useUpdateAiConfig() {
 export function useTestAiConnection() {
   return useMutation({
     mutationFn: (payload: AiTestRequest) => testAiConnection(payload),
+  });
+}
+
+export function useRefreshAiProviders() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload?: { provider?: AiProviderId; ollamaUrl?: string }) =>
+      refreshAiProviders(payload),
+    onSuccess: (data, variables) => {
+      queryClient.setQueryData(cvBuilderKeys.aiStudio(), data);
+      const trimmedUrl = variables?.ollamaUrl?.trim();
+      if (trimmedUrl) {
+        queryClient.setQueryData(
+          [...cvBuilderKeys.aiStudio(), { ollamaUrl: trimmedUrl }] as const,
+          data,
+        );
+      }
+    },
   });
 }

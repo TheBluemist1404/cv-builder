@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  OnApplicationBootstrap,
   Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -43,38 +44,41 @@ interface CliProviderMeta {
   id: CliAiProviderId;
   command: string;
   label: string;
-  installHint: string;
+  authHint?: string;
 }
 
 const CLI_PROVIDERS: readonly CliProviderMeta[] = [
   {
+    id: 'agy',
+    command: 'agy',
+    label: 'Antigravity',
+  },
+  {
     id: 'claude',
     command: 'claude',
-    label: 'Claude Code CLI',
-    installHint: 'npm i -g @anthropic-ai/claude-code',
-  },
-  {
-    id: 'codex',
-    command: 'codex',
-    label: 'Codex CLI',
-    installHint: 'npm i -g @openai/codex',
-  },
-  {
-    id: 'gemini',
-    command: 'gemini',
-    label: 'Gemini CLI',
-    installHint: 'npm i -g @google/gemini-cli',
+    label: 'Claude',
   },
   {
     id: 'grok',
     command: 'grok',
-    label: 'Grok CLI',
-    installHint: 'Install grok CLI and ensure "grok" is on PATH',
+    label: 'Grok',
+    authHint: 'Sign in to Grok on this machine to enable.',
+  },
+  {
+    id: 'codex',
+    command: 'codex',
+    label: 'Codex',
+  },
+  {
+    id: 'gemini',
+    command: 'gemini',
+    label: 'Gemini',
   },
 ];
 
 function isCliProvider(provider: AiProviderId): provider is CliAiProviderId {
   return (
+    provider === 'agy' ||
     provider === 'claude' ||
     provider === 'codex' ||
     provider === 'gemini' ||
@@ -119,9 +123,11 @@ function clampTimeout(value: unknown, fallback: number): number {
 }
 
 @Injectable()
-export class AiRuntimeService {
+export class AiRuntimeService implements OnApplicationBootstrap {
   private readonly fetchImpl: FetchLike;
   private readonly cliRunner: CliRunner;
+  private cachedProviders: DetectedAiProvider[] | null = null;
+  private cachedOllamaUrl: string | null = null;
 
   constructor(
     @InjectModel(AppSettingCollectionName)
@@ -131,6 +137,18 @@ export class AiRuntimeService {
   ) {
     this.fetchImpl = fetchImpl ?? globalThis.fetch;
     this.cliRunner = cliRunner ?? defaultCliRunner;
+  }
+
+  onApplicationBootstrap(): void {
+    if (process.env.NODE_ENV === 'test') return;
+    void this.refreshProviders()
+      .then((state) => {
+        const summary = state.providers
+          .map((provider) => `${provider.id}:${provider.statusText}`)
+          .join(', ');
+        console.log('[AiRuntime] Availability check complete:', summary);
+      })
+      .catch(() => undefined);
   }
 
   getEnvDefaults(): AiConfig {
@@ -235,18 +253,24 @@ export class AiRuntimeService {
       ollamaUrlOverride && ollamaUrlOverride.trim()
         ? validateOllamaUrl(ollamaUrlOverride)
         : config.ollamaUrl;
-    const providers = await this.detectProviders(targetUrl);
-    return { config, providers };
+
+    if (this.cachedProviders && this.cachedOllamaUrl === targetUrl) {
+      return { config, providers: this.cachedProviders };
+    }
+
+    return this.refreshProviders(undefined, targetUrl);
   }
 
   private async probeOllama(ollamaUrl: string): Promise<DetectedAiProvider> {
+    const checkedAt = new Date().toISOString();
     const base: DetectedAiProvider = {
       id: 'ollama',
       label: 'Ollama (Local)',
       kind: 'local-server',
       available: false,
       statusText: 'Offline',
-      installHint: 'Install Ollama and run "ollama serve" (https://ollama.com)',
+      installHint: 'Start Ollama locally to use pulled models.',
+      checkedAt,
     };
 
     if (typeof this.fetchImpl !== 'function') {
@@ -261,7 +285,7 @@ export class AiRuntimeService {
         TAGS_PROBE_TIMEOUT_MS,
       );
       if (!response.ok) {
-        return { ...base, statusText: `Offline (HTTP ${response.status})` };
+        return { ...base, statusText: 'Offline' };
       }
 
       const json = (await response.json()) as {
@@ -290,12 +314,134 @@ export class AiRuntimeService {
         label: 'Ollama (Local)',
         kind: 'local-server',
         available: true,
-        statusText: 'Running',
+        statusText: 'Available',
         models,
+        checkedAt,
       };
     } catch {
       return base;
     }
+  }
+
+  private async probeCliProvider(meta: CliProviderMeta): Promise<DetectedAiProvider> {
+    const checkedAt = new Date().toISOString();
+    const info = await this.cliRunner.detectCliBinary(meta.command);
+    if (!info.found || !info.binaryPath) {
+      return {
+        id: meta.id,
+        label: meta.label,
+        kind: 'cli',
+        available: false,
+        statusText: 'Unavailable',
+        checkedAt,
+      };
+    }
+
+    let authenticated = true;
+    let models: DetectedOllamaModel[] | undefined;
+
+    if (typeof this.cliRunner.probeCliModels === 'function') {
+      try {
+        const probe = await this.cliRunner.probeCliModels(meta.id, info.binaryPath);
+        authenticated = probe.authenticated;
+        models = probe.models;
+      } catch {
+        authenticated = true;
+        models = [];
+      }
+    }
+
+    if (!authenticated) {
+      return {
+        id: meta.id,
+        label: meta.label,
+        kind: 'cli',
+        available: false,
+        needsAuth: true,
+        statusText: 'Not signed in',
+        binaryPath: info.binaryPath,
+        ...(info.version ? { version: info.version } : {}),
+        ...(models ? { models } : {}),
+        ...(meta.authHint ? { installHint: meta.authHint } : {}),
+        checkedAt,
+      };
+    }
+
+    return {
+      id: meta.id,
+      label: meta.label,
+      kind: 'cli',
+      available: true,
+      statusText: 'Available',
+      binaryPath: info.binaryPath,
+      ...(info.version ? { version: info.version } : {}),
+      ...(models ? { models } : {}),
+      checkedAt,
+    };
+  }
+
+  private buildHeuristicProvider(): DetectedAiProvider {
+    return {
+      id: 'heuristic',
+      label: 'Rule-based (Offline)',
+      kind: 'offline',
+      available: true,
+      statusText: 'Always ready',
+      checkedAt: new Date().toISOString(),
+    };
+  }
+
+  private async probeSingleProvider(
+    provider: AiProviderId,
+    ollamaUrl: string,
+  ): Promise<DetectedAiProvider> {
+    if (provider === 'ollama') {
+      return this.probeOllama(ollamaUrl);
+    }
+    if (provider === 'heuristic') {
+      return this.buildHeuristicProvider();
+    }
+    const meta = CLI_PROVIDERS.find((item) => item.id === provider);
+    if (!meta) {
+      throw new BadRequestException(`Unsupported AI provider "${String(provider)}".`);
+    }
+    return this.probeCliProvider(meta);
+  }
+
+  private async probeAllProviders(ollamaUrl: string): Promise<DetectedAiProvider[]> {
+    const [ollamaProvider, ...cliProviders] = await Promise.all([
+      this.probeOllama(ollamaUrl),
+      ...CLI_PROVIDERS.map((meta) => this.probeCliProvider(meta)),
+    ]);
+
+    return [ollamaProvider, ...cliProviders, this.buildHeuristicProvider()];
+  }
+
+  async refreshProviders(
+    provider?: AiProviderId,
+    ollamaUrlOverride?: string,
+  ): Promise<AiStudioStateResponse> {
+    const config = await this.getConfig();
+    const targetUrl =
+      ollamaUrlOverride && ollamaUrlOverride.trim()
+        ? validateOllamaUrl(ollamaUrlOverride)
+        : config.ollamaUrl;
+
+    if (provider && this.cachedProviders) {
+      const updated = await this.probeSingleProvider(provider, targetUrl);
+      this.cachedProviders = this.cachedProviders.map((entry) =>
+        entry.id === provider ? updated : entry,
+      );
+      if (provider === 'ollama') {
+        this.cachedOllamaUrl = targetUrl;
+      }
+      return { config, providers: this.cachedProviders };
+    }
+
+    const providers = await this.probeAllProviders(targetUrl);
+    this.cachedProviders = providers;
+    this.cachedOllamaUrl = targetUrl;
+    return { config, providers };
   }
 
   async detectProviders(ollamaUrlOverride?: string): Promise<DetectedAiProvider[]> {
@@ -304,41 +450,10 @@ export class AiRuntimeService {
         ? validateOllamaUrl(ollamaUrlOverride)
         : (await this.getConfig()).ollamaUrl;
 
-    const [ollamaProvider, ...cliProviders] = await Promise.all([
-      this.probeOllama(targetUrl),
-      ...CLI_PROVIDERS.map(async (meta): Promise<DetectedAiProvider> => {
-        const info = await this.cliRunner.detectCliBinary(meta.command);
-        if (info.found) {
-          return {
-            id: meta.id,
-            label: meta.label,
-            kind: 'cli',
-            available: true,
-            statusText: 'Installed',
-            ...(info.binaryPath ? { binaryPath: info.binaryPath } : {}),
-            ...(info.version ? { version: info.version } : {}),
-          };
-        }
-        return {
-          id: meta.id,
-          label: meta.label,
-          kind: 'cli',
-          available: false,
-          statusText: 'Not found',
-          installHint: meta.installHint,
-        };
-      }),
-    ]);
-
-    const heuristicProvider: DetectedAiProvider = {
-      id: 'heuristic',
-      label: 'Rule-based only',
-      kind: 'offline',
-      available: true,
-      statusText: 'Always ready',
-    };
-
-    return [ollamaProvider, ...cliProviders, heuristicProvider];
+    const providers = await this.probeAllProviders(targetUrl);
+    this.cachedProviders = providers;
+    this.cachedOllamaUrl = targetUrl;
+    return providers;
   }
 
   private resolveEffectiveConfig(base: AiConfig, override?: Partial<AiConfig>): AiConfig {
@@ -427,7 +542,7 @@ export class AiRuntimeService {
       const command = meta?.command ?? effective.provider;
       const detected = await this.cliRunner.detectCliBinary(command);
       if (!detected.found || !detected.binaryPath) {
-        throw new Error(`"${command}" CLI binary was not found on PATH.`);
+        throw new Error(`${meta?.label ?? command} is not available on this machine.`);
       }
 
       const model = effective.cliModel || undefined;

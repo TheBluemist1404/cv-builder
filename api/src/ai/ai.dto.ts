@@ -12,6 +12,7 @@ import type { AiProviderId } from './ai.types';
 
 export const AI_PROVIDER_IDS = [
   'ollama',
+  'agy',
   'claude',
   'codex',
   'gemini',
@@ -80,4 +81,16 @@ export class TestAiConfigDto {
   @Min(5000)
   @Max(180000)
   timeoutMs?: number;
+}
+
+export class AiRefreshRequestDto {
+  @Expose()
+  @IsOptional()
+  @IsIn(AI_PROVIDER_IDS)
+  provider?: AiProviderId;
+
+  @Expose()
+  @IsOptional()
+  @IsString()
+  ollamaUrl?: string;
 }

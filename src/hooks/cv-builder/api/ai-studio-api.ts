@@ -2,6 +2,7 @@ import axios from 'axios';
 
 import type {
   AiConfig,
+  AiProviderId,
   AiStudioStateResponse,
   AiTestRequest,
   AiTestResponse,
@@ -41,6 +42,17 @@ export async function testAiConnection(
     `${AI_STUDIO_API_PREFIX}/test`,
     payload,
     { timeout: 40_000 },
+  );
+  return response.data;
+}
+
+export async function refreshAiProviders(payload?: {
+  provider?: AiProviderId;
+  ollamaUrl?: string;
+}): Promise<AiStudioStateResponse> {
+  const response = await aiStudioApi.post<AiStudioStateResponse>(
+    `${AI_STUDIO_API_PREFIX}/refresh`,
+    payload ?? {},
   );
   return response.data;
 }

@@ -1,6 +1,22 @@
-export type AiProviderId = 'ollama' | 'claude' | 'codex' | 'gemini' | 'grok' | 'heuristic';
+export type AiProviderId =
+  | 'ollama'
+  | 'agy'
+  | 'claude'
+  | 'codex'
+  | 'gemini'
+  | 'grok'
+  | 'heuristic';
 
-export type CliAiProviderId = 'claude' | 'codex' | 'gemini' | 'grok';
+export type CliAiProviderId = 'agy' | 'claude' | 'codex' | 'gemini' | 'grok';
+
+export interface DetectedOllamaModel {
+  name: string;
+  label?: string;
+  sizeBytes?: number;
+  parameterSize?: string;
+}
+
+export type DetectedAiModel = DetectedOllamaModel;
 
 export interface AiConfig {
   provider: AiProviderId;
@@ -12,12 +28,6 @@ export interface AiConfig {
   updatedAt?: string;
 }
 
-export interface DetectedOllamaModel {
-  name: string;
-  sizeBytes?: number;
-  parameterSize?: string;
-}
-
 export interface DetectedAiProvider {
   id: AiProviderId;
   label: string;
@@ -26,8 +36,10 @@ export interface DetectedAiProvider {
   statusText: string;
   binaryPath?: string;
   version?: string;
-  models?: DetectedOllamaModel[];
+  models?: DetectedAiModel[];
   installHint?: string;
+  checkedAt?: string;
+  needsAuth?: boolean;
 }
 
 export interface AiStudioStateResponse {
@@ -72,6 +84,11 @@ export interface CliBinaryInfo {
   version?: string;
 }
 
+export interface CliModelProbeResult {
+  authenticated: boolean;
+  models: DetectedAiModel[];
+}
+
 export interface CliCompletionInput {
   provider: CliAiProviderId;
   binaryPath: string;
@@ -83,5 +100,6 @@ export interface CliCompletionInput {
 
 export interface CliRunner {
   detectCliBinary(command: string): Promise<CliBinaryInfo>;
+  probeCliModels?(provider: CliAiProviderId, binaryPath: string): Promise<CliModelProbeResult>;
   runCliCompletion(input: CliCompletionInput): Promise<string>;
 }

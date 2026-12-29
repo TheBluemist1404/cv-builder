@@ -13,9 +13,13 @@ const { Types } = require('mongoose');
 
 const {
   AiController,
+  AiRefreshRequestDto,
   AiRuntimeService,
   TestAiConfigDto,
   UpdateAiConfigDto,
+  parseAgyModelsOutput,
+  parseGrokModelsOutput,
+  probeCliModels,
 } = require('../dist/ai/index.js');
 const { CvImportService } = require('../dist/cv-builder/import/index.js');
 const { CvService } = require('../dist/cv-builder/services/cv.service.js');
@@ -127,6 +131,12 @@ test('AiRuntimeService returns env defaults, persists updates, and rejects non-h
     );
     assert.equal(validTestDto.provider, 'codex');
     assert.equal(validTestDto.timeoutMs, 15000);
+
+    const validRefreshDto = await validationPipe.transform(
+      { provider: 'agy', ollamaUrl: 'http://127.0.0.1:11434' },
+      { type: 'body', metatype: AiRefreshRequestDto },
+    );
+    assert.equal(validRefreshDto.provider, 'agy');
   } finally {
     if (prevExtractor === undefined) delete process.env.CV_IMPORT_EXTRACTOR;
     else process.env.CV_IMPORT_EXTRACTOR = prevExtractor;
@@ -137,27 +147,32 @@ test('AiRuntimeService returns env defaults, persists updates, and rejects non-h
   }
 });
 
-test('AiRuntimeService.detectProviders probes Ollama /api/tags and CLI binaries in parallel', async () => {
+test('AiRuntimeService.detectProviders probes Ollama /api/tags, agy/claude/grok models, and caches per-category refreshes', async () => {
   const { model } = makeAppSettingModelMock();
   const requestedUrls = [];
+  let ollamaModels = [
+    {
+      name: 'qwen3:4b',
+      size: 2500000000,
+      details: { parameter_size: '4.0B' },
+    },
+  ];
   const fetchImpl = async (url) => {
     requestedUrls.push(String(url));
-    return new Response(
-      JSON.stringify({
-        models: [
-          {
-            name: 'qwen3:4b',
-            size: 2500000000,
-            details: { parameter_size: '4.0B' },
-          },
-        ],
-      }),
-      { status: 200 },
-    );
+    return new Response(JSON.stringify({ models: ollamaModels }), { status: 200 });
   };
 
+  let cliDetectCalls = 0;
   const cliRunner = {
     detectCliBinary: async (cmd) => {
+      cliDetectCalls += 1;
+      if (cmd === 'agy') {
+        return {
+          found: true,
+          binaryPath: 'C:\\Users\\dev\\bin\\agy.cmd',
+          version: '1.4.2',
+        };
+      }
       if (cmd === 'claude') {
         return {
           found: true,
@@ -165,7 +180,27 @@ test('AiRuntimeService.detectProviders probes Ollama /api/tags and CLI binaries 
           version: '2.1.0 (Claude Code)',
         };
       }
+      if (cmd === 'grok') {
+        return {
+          found: true,
+          binaryPath: 'C:\\Users\\dev\\AppData\\Roaming\\npm\\grok.cmd',
+          version: '0.9.0',
+        };
+      }
       return { found: false };
+    },
+    probeCliModels: async (provider, binaryPath) => {
+      if (provider === 'agy') {
+        return parseAgyModelsOutput(
+          'Fetching available models...\ngemini-4-neon-medium\tGemini Neon (Medium)\nclaude-sonnet-4-5\tClaude Sonnet 4.5\n',
+        );
+      }
+      if (provider === 'grok') {
+        return parseGrokModelsOutput(
+          'Error: Not authenticated. Run grok login first.\n- grok-3\n* grok-3-mini\n',
+        );
+      }
+      return probeCliModels(provider, binaryPath);
     },
     runCliCompletion: async () => 'OK',
   };
@@ -175,28 +210,81 @@ test('AiRuntimeService.detectProviders probes Ollama /api/tags and CLI binaries 
   const state = await controller.getConfig('http://127.0.0.1:22434/');
 
   assert.equal(requestedUrls[0], 'http://127.0.0.1:22434/api/tags');
-  assert.equal(state.providers.length, 6);
+  assert.equal(state.providers.length, 7);
 
   const ollama = state.providers.find((p) => p.id === 'ollama');
   assert.equal(ollama.available, true);
-  assert.equal(ollama.statusText, 'Running');
+  assert.equal(ollama.statusText, 'Available');
+  assert.ok(ollama.checkedAt);
   assert.deepEqual(ollama.models, [
     { name: 'qwen3:4b', sizeBytes: 2500000000, parameterSize: '4.0B' },
   ]);
 
+  const agy = state.providers.find((p) => p.id === 'agy');
+  assert.equal(agy.label, 'Antigravity');
+  assert.equal(agy.available, true);
+  assert.equal(agy.statusText, 'Available');
+  assert.deepEqual(agy.models, [
+    { name: 'gemini-4-neon-medium', label: 'Gemini Neon (Medium)' },
+    { name: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5' },
+  ]);
+
   const claude = state.providers.find((p) => p.id === 'claude');
+  assert.equal(claude.label, 'Claude');
   assert.equal(claude.available, true);
-  assert.equal(claude.statusText, 'Installed');
+  assert.equal(claude.statusText, 'Available');
   assert.equal(claude.version, '2.1.0 (Claude Code)');
+  assert.equal(claude.models.length, 3);
+
+  const grok = state.providers.find((p) => p.id === 'grok');
+  assert.equal(grok.available, false);
+  assert.equal(grok.needsAuth, true);
+  assert.equal(grok.statusText, 'Not signed in');
+  assert.ok(grok.installHint.includes('Sign in to Grok'));
+  assert.deepEqual(grok.models, [{ name: 'grok-3' }, { name: 'grok-3-mini' }]);
 
   const codex = state.providers.find((p) => p.id === 'codex');
   assert.equal(codex.available, false);
-  assert.equal(codex.statusText, 'Not found');
-  assert.ok(codex.installHint.includes('codex'));
+  assert.equal(codex.statusText, 'Unavailable');
+  assert.equal(codex.installHint, undefined);
 
   const heuristic = state.providers.find((p) => p.id === 'heuristic');
+  assert.equal(heuristic.label, 'Rule-based (Offline)');
   assert.equal(heuristic.available, true);
+  assert.equal(heuristic.statusText, 'Always ready');
   assert.equal(heuristic.kind, 'offline');
+
+  // Subsequent getConfig with same URL uses cache (zero extra probes)
+  const detectCallsBeforeCached = cliDetectCalls;
+  await controller.getConfig('http://127.0.0.1:22434/');
+  assert.equal(cliDetectCalls, detectCallsBeforeCached);
+  assert.equal(requestedUrls.length, 1);
+
+  // Per-category refresh('ollama') re-probes ONLY Ollama and preserves other checkedAt timestamps
+  const agyCheckedAtBefore = agy.checkedAt;
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  ollamaModels = [
+    { name: 'llama3.2:3b', size: 1900000000, details: { parameter_size: '3.2B' } },
+  ];
+  const refreshedOllamaState = await controller.refreshProviders({
+    provider: 'ollama',
+    ollamaUrl: 'http://127.0.0.1:22434',
+  });
+  assert.equal(cliDetectCalls, detectCallsBeforeCached);
+  assert.equal(requestedUrls.length, 2);
+  assert.equal(
+    refreshedOllamaState.providers.find((p) => p.id === 'ollama').models[0].name,
+    'llama3.2:3b',
+  );
+  assert.equal(
+    refreshedOllamaState.providers.find((p) => p.id === 'agy').checkedAt,
+    agyCheckedAtBefore,
+  );
+
+  // General refreshProviders() refreshes all providers
+  await controller.refreshProviders({});
+  assert.equal(cliDetectCalls, detectCallsBeforeCached + 5);
+  assert.equal(requestedUrls.length, 3);
 });
 
 test('AiRuntimeService.testConnection and complete dispatch cleanly for heuristic, ollama, and CLI', async () => {
@@ -391,6 +479,20 @@ test('CvImportService uses active Studio CLI provider with JSON sanitization and
       importService.importCvFromFile(file, userId),
       BadGatewayException,
     );
+
+    // Works with 'agy' provider as well
+    cliShouldThrow = false;
+    cliResponseText = JSON.stringify({
+      title: 'Ada Lovelace — Analytical Architect',
+      personalDetails: { firstName: 'Ada', lastName: 'Lovelace' },
+    });
+    await aiRuntime.updateConfig({
+      provider: 'agy',
+      cliModel: 'gemini-4-neon-medium',
+    });
+    const agyResult = await importService.importCvFromFile(file, userId);
+    assert.equal(agyResult.importMeta.parserEngine, 'agy');
+    assert.equal(agyResult.importMeta.model, 'gemini-4-neon-medium');
   } finally {
     if (prevExtractor === undefined) delete process.env.CV_IMPORT_EXTRACTOR;
     else process.env.CV_IMPORT_EXTRACTOR = prevExtractor;

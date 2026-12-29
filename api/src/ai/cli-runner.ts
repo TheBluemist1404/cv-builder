@@ -4,18 +4,30 @@ import type {
   CliAiProviderId,
   CliBinaryInfo,
   CliCompletionInput,
+  CliModelProbeResult,
   CliRunner,
+  DetectedAiModel,
 } from './ai.types';
 
 const execFile = promisify(execFileCallback);
 
 const DETECT_TIMEOUT_MS = 2000;
 const VERSION_TIMEOUT_MS = 2500;
+const AGY_MODELS_TIMEOUT_MS = 12_000;
+const GROK_MODELS_TIMEOUT_MS = 6_000;
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 const WINDOWS_SCRIPT_EXT = /\.(cmd|bat)$/i;
 const WINDOWS_EXECUTABLE_EXT = /\.(exe|cmd|bat)$/i;
+const AUTH_ERROR_REGEX = /not authenticated|login required|sign in/i;
 
 const CLI_ARG_BUILDERS: Record<CliAiProviderId, (model?: string) => string[]> = {
+  agy: (model) => [
+    '-p',
+    '--output-format',
+    'text',
+    '--disable-slash-commands',
+    ...(model ? ['--model', model] : []),
+  ],
   claude: (model) => [
     '-p',
     '--output-format',
@@ -105,6 +117,89 @@ export async function detectCliBinary(command: string): Promise<CliBinaryInfo> {
     binaryPath,
     version,
   };
+}
+
+async function execModelsOutput(
+  binaryPath: string,
+  timeoutMs: number,
+): Promise<string> {
+  const inv = spawnInvocation(binaryPath, ['models']);
+  try {
+    const { stdout, stderr } = await execFile(inv.command, inv.args, {
+      shell: false,
+      timeout: timeoutMs,
+      windowsHide: true,
+    });
+    return `${stdout ?? ''}\n${stderr ?? ''}`;
+  } catch (error) {
+    const err = error as { stdout?: string; stderr?: string; message?: string };
+    return `${err.stdout ?? ''}\n${err.stderr ?? ''}\n${err.message ?? ''}`;
+  }
+}
+
+export function parseAgyModelsOutput(combined: string): CliModelProbeResult {
+  const needsAuth = AUTH_ERROR_REGEX.test(combined);
+  const models: DetectedAiModel[] = [];
+
+  for (const rawLine of combined.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || /^fetching available models/i.test(line)) continue;
+    const match = /^([a-zA-Z0-9._:-]+)\t(.+)$/.exec(line);
+    if (match) {
+      models.push({
+        name: match[1].trim(),
+        label: match[2].trim(),
+      });
+    }
+  }
+
+  return { authenticated: !needsAuth, models };
+}
+
+export function parseGrokModelsOutput(combined: string): CliModelProbeResult {
+  const needsAuth = AUTH_ERROR_REGEX.test(combined);
+  const models: DetectedAiModel[] = [];
+
+  for (const rawLine of combined.split(/\r?\n/)) {
+    const match = /^\s*[*-]\s+([a-zA-Z0-9._:-]+)/.exec(rawLine);
+    if (match) {
+      models.push({ name: match[1].trim() });
+    }
+  }
+
+  return { authenticated: !needsAuth, models };
+}
+
+export async function probeCliModels(
+  provider: CliAiProviderId,
+  binaryPath: string,
+): Promise<CliModelProbeResult> {
+  if (provider === 'claude') {
+    return {
+      authenticated: true,
+      models: [
+        { name: 'sonnet', label: 'Claude Sonnet' },
+        { name: 'haiku', label: 'Claude Haiku' },
+        { name: 'opus', label: 'Claude Opus' },
+      ],
+    };
+  }
+
+  if (provider === 'codex' || provider === 'gemini') {
+    return { authenticated: true, models: [] };
+  }
+
+  if (provider === 'agy') {
+    const combined = await execModelsOutput(binaryPath, AGY_MODELS_TIMEOUT_MS);
+    return parseAgyModelsOutput(combined);
+  }
+
+  if (provider === 'grok') {
+    const combined = await execModelsOutput(binaryPath, GROK_MODELS_TIMEOUT_MS);
+    return parseGrokModelsOutput(combined);
+  }
+
+  return { authenticated: true, models: [] };
 }
 
 export async function runCliCompletion(input: CliCompletionInput): Promise<string> {
@@ -203,5 +298,6 @@ export async function runCliCompletion(input: CliCompletionInput): Promise<strin
 
 export const defaultCliRunner: CliRunner = {
   detectCliBinary,
+  probeCliModels,
   runCliCompletion,
 };
