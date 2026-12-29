@@ -3,11 +3,12 @@ import { Module, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { MongooseModule } from '@nestjs/mongoose';
 import { raw } from 'express';
+import { AiModule } from './ai';
 import { AuthModule } from './auth.module';
 import { CvBuilderModule } from './cv-builder/cv-builder.module';
 import { mongoUri } from './database';
 
-@Module({ imports: [AuthModule, MongooseModule.forRoot(mongoUri), CvBuilderModule] })
+@Module({ imports: [AuthModule, MongooseModule.forRoot(mongoUri), AiModule, CvBuilderModule] })
 class AppModule {}
 
 async function bootstrap() {

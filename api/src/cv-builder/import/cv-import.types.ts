@@ -2,7 +2,13 @@ import type { CreateCvInput } from '../interfaces';
 
 export type ExtractedCvDraft = Omit<CreateCvInput, 'userId' | 'templateId'>;
 
-export type CvImportParserEngine = 'heuristic' | 'ollama';
+export type CvImportParserEngine =
+  | 'heuristic'
+  | 'ollama'
+  | 'claude'
+  | 'codex'
+  | 'gemini'
+  | 'grok';
 
 export type CvImportMode = 'auto' | 'heuristic' | 'ollama';
 

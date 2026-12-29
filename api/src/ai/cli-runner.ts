@@ -1,0 +1,207 @@
+import { execFile as execFileCallback, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
+import type {
+  CliAiProviderId,
+  CliBinaryInfo,
+  CliCompletionInput,
+  CliRunner,
+} from './ai.types';
+
+const execFile = promisify(execFileCallback);
+
+const DETECT_TIMEOUT_MS = 2000;
+const VERSION_TIMEOUT_MS = 2500;
+const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
+const WINDOWS_SCRIPT_EXT = /\.(cmd|bat)$/i;
+const WINDOWS_EXECUTABLE_EXT = /\.(exe|cmd|bat)$/i;
+
+const CLI_ARG_BUILDERS: Record<CliAiProviderId, (model?: string) => string[]> = {
+  claude: (model) => [
+    '-p',
+    '--output-format',
+    'text',
+    ...(model ? ['--model', model] : []),
+  ],
+  grok: (model) => [
+    '-p',
+    '--output-format',
+    'plain',
+    '--no-plan',
+    '--disable-web-search',
+    ...(model ? ['--model', model] : []),
+  ],
+  codex: (model) => ['exec', ...(model ? ['--model', model] : []), '-'],
+  gemini: (model) => ['-p', '', ...(model ? ['--model', model] : [])],
+};
+
+function spawnInvocation(binaryPath: string, args: string[]): {
+  command: string;
+  args: string[];
+} {
+  if (process.platform === 'win32' && WINDOWS_SCRIPT_EXT.test(binaryPath)) {
+    return {
+      command: 'cmd.exe',
+      args: ['/d', '/s', '/c', binaryPath, ...args],
+    };
+  }
+  return { command: binaryPath, args };
+}
+
+function firstNonEmptyLine(text: string | undefined, maxLen = 120): string | undefined {
+  if (!text) return undefined;
+  const line = text
+    .split(/\r?\n/)
+    .map((entry) => entry.trim())
+    .find(Boolean);
+  return line ? line.slice(0, maxLen) : undefined;
+}
+
+export async function detectCliBinary(command: string): Promise<CliBinaryInfo> {
+  if (!/^[a-zA-Z0-9_-]+$/.test(command)) {
+    return { found: false };
+  }
+
+  const locator = process.platform === 'win32' ? 'where.exe' : 'which';
+  let candidates: string[] = [];
+
+  try {
+    const { stdout } = await execFile(locator, [command], {
+      shell: false,
+      timeout: DETECT_TIMEOUT_MS,
+      windowsHide: true,
+    });
+    candidates = stdout
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+  } catch {
+    return { found: false };
+  }
+
+  if (candidates.length === 0) {
+    return { found: false };
+  }
+
+  const binaryPath =
+    process.platform === 'win32'
+      ? (candidates.find((item) => WINDOWS_EXECUTABLE_EXT.test(item)) ?? candidates[0])
+      : candidates[0];
+
+  let version: string | undefined;
+  try {
+    const inv = spawnInvocation(binaryPath, ['--version']);
+    const { stdout, stderr } = await execFile(inv.command, inv.args, {
+      shell: false,
+      timeout: VERSION_TIMEOUT_MS,
+      windowsHide: true,
+    });
+    version = firstNonEmptyLine(stdout) ?? firstNonEmptyLine(stderr);
+  } catch {
+    version = undefined;
+  }
+
+  return {
+    found: true,
+    binaryPath,
+    version,
+  };
+}
+
+export async function runCliCompletion(input: CliCompletionInput): Promise<string> {
+  const buildArgs = CLI_ARG_BUILDERS[input.provider];
+  const cliArgs = buildArgs(input.model?.trim() || undefined);
+  const inv = spawnInvocation(input.binaryPath, cliArgs);
+  const combinedPrompt = [input.systemPrompt.trim(), input.userPrompt.trim()]
+    .filter(Boolean)
+    .join('\n\n');
+
+  return new Promise<string>((resolve, reject) => {
+    let settled = false;
+    let timedOut = false;
+    let stdoutBytes = 0;
+    let stderrBytes = 0;
+    const stdoutChunks: Buffer[] = [];
+    const stderrChunks: Buffer[] = [];
+
+    const child = spawn(inv.command, inv.args, {
+      shell: false,
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+
+    const finish = (err?: Error, value?: string) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (err) reject(err);
+      else resolve(value ?? '');
+    };
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill();
+      finish(new Error(`${input.provider} CLI timed out after ${input.timeoutMs}ms.`));
+    }, input.timeoutMs);
+
+    child.stdout.on('data', (chunk: Buffer) => {
+      if (stdoutBytes >= MAX_OUTPUT_BYTES) return;
+      const slice =
+        stdoutBytes + chunk.length > MAX_OUTPUT_BYTES
+          ? chunk.subarray(0, MAX_OUTPUT_BYTES - stdoutBytes)
+          : chunk;
+      stdoutBytes += slice.length;
+      stdoutChunks.push(slice);
+    });
+
+    child.stderr.on('data', (chunk: Buffer) => {
+      if (stderrBytes >= MAX_OUTPUT_BYTES) return;
+      const slice =
+        stderrBytes + chunk.length > MAX_OUTPUT_BYTES
+          ? chunk.subarray(0, MAX_OUTPUT_BYTES - stderrBytes)
+          : chunk;
+      stderrBytes += slice.length;
+      stderrChunks.push(slice);
+    });
+
+    child.stdin.on('error', () => {
+      // Ignore EPIPE if process exits before reading all stdin; close handler reports exit code.
+    });
+
+    child.on('error', (error) => {
+      finish(new Error(`Failed to start ${input.provider} CLI: ${error.message}`));
+    });
+
+    child.on('close', (code) => {
+      if (timedOut) return;
+      const stdoutText = Buffer.concat(stdoutChunks).toString('utf8').trim();
+      const stderrText = Buffer.concat(stderrChunks).toString('utf8').trim();
+
+      if (code !== 0) {
+        const snippet = firstNonEmptyLine(stderrText, 240) ?? firstNonEmptyLine(stdoutText, 240);
+        finish(
+          new Error(
+            snippet
+              ? `${input.provider} CLI exited with code ${code}: ${snippet}`
+              : `${input.provider} CLI exited with code ${code}.`,
+          ),
+        );
+        return;
+      }
+
+      if (!stdoutText) {
+        finish(new Error(`${input.provider} CLI returned an empty response.`));
+        return;
+      }
+
+      finish(undefined, stdoutText);
+    });
+
+    child.stdin.write(combinedPrompt, 'utf8');
+    child.stdin.end();
+  });
+}
+
+export const defaultCliRunner: CliRunner = {
+  detectCliBinary,
+  runCliCompletion,
+};

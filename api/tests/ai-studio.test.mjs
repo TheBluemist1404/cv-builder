@@ -1,0 +1,398 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+
+const require = createRequire(import.meta.url);
+const {
+  BadGatewayException,
+  BadRequestException,
+  ValidationPipe,
+} = require('@nestjs/common');
+const { Types } = require('mongoose');
+
+const {
+  AiController,
+  AiRuntimeService,
+  TestAiConfigDto,
+  UpdateAiConfigDto,
+} = require('../dist/ai/index.js');
+const { CvImportService } = require('../dist/cv-builder/import/index.js');
+const { CvService } = require('../dist/cv-builder/services/cv.service.js');
+
+const validationPipe = new ValidationPipe({
+  whitelist: true,
+  transform: true,
+});
+
+function makeAppSettingModelMock(initialDoc = null) {
+  let stored = initialDoc ? { ...initialDoc } : null;
+  const calls = { findOne: 0, upsert: [] };
+
+  const model = {
+    findOne: () => ({
+      exec: async () => {
+        calls.findOne += 1;
+        return stored;
+      },
+    }),
+    findOneAndUpdate: (_filter, update) => ({
+      exec: async () => {
+        const setPayload = update?.$set ?? {};
+        calls.upsert.push(setPayload);
+        stored = {
+          ...(stored ?? {}),
+          ...setPayload,
+          updatedAt: new Date('2026-12-29T10:00:00.000Z'),
+        };
+        return stored;
+      },
+    }),
+  };
+
+  return { model, calls, getStored: () => stored };
+}
+
+test('AiRuntimeService returns env defaults, persists updates, and rejects non-http(s) Ollama URLs', async () => {
+  const prevExtractor = process.env.CV_IMPORT_EXTRACTOR;
+  const prevUrl = process.env.CV_IMPORT_OLLAMA_URL;
+  const prevModel = process.env.CV_IMPORT_OLLAMA_MODEL;
+  delete process.env.CV_IMPORT_EXTRACTOR;
+  delete process.env.CV_IMPORT_OLLAMA_URL;
+  delete process.env.CV_IMPORT_OLLAMA_MODEL;
+
+  try {
+    const { model, calls } = makeAppSettingModelMock();
+    const service = new AiRuntimeService(model);
+
+    const defaults = await service.getConfig();
+    assert.deepEqual(defaults, {
+      provider: 'ollama',
+      ollamaUrl: 'http://127.0.0.1:11434',
+      ollamaModel: 'qwen3:4b',
+      cliModel: '',
+      timeoutMs: 45000,
+      fallbackToHeuristic: true,
+    });
+
+    await assert.rejects(
+      service.updateConfig({ ollamaUrl: 'ftp://127.0.0.1:11434' }),
+      BadRequestException,
+    );
+    await assert.rejects(
+      service.updateConfig({ ollamaUrl: 'javascript:alert(1)' }),
+      BadRequestException,
+    );
+    await assert.rejects(
+      service.updateConfig({ ollamaUrl: 'not-a-valid-url' }),
+      BadRequestException,
+    );
+
+    const updated = await service.updateConfig({
+      provider: 'claude',
+      ollamaUrl: 'http://127.0.0.1:11435///',
+      ollamaModel: 'llama3.2:3b',
+      cliModel: 'claude-sonnet-4-5',
+      timeoutMs: 60000,
+      fallbackToHeuristic: false,
+    });
+
+    assert.equal(calls.upsert.length, 1);
+    assert.equal(updated.provider, 'claude');
+    assert.equal(updated.ollamaUrl, 'http://127.0.0.1:11435');
+    assert.equal(updated.ollamaModel, 'llama3.2:3b');
+    assert.equal(updated.cliModel, 'claude-sonnet-4-5');
+    assert.equal(updated.timeoutMs, 60000);
+    assert.equal(updated.fallbackToHeuristic, false);
+    assert.equal(updated.updatedAt, '2026-12-29T10:00:00.000Z');
+
+    // ValidationPipe enforces DTO constraints
+    await assert.rejects(
+      validationPipe.transform(
+        { provider: 'unknown-provider' },
+        { type: 'body', metatype: UpdateAiConfigDto },
+      ),
+      BadRequestException,
+    );
+    await assert.rejects(
+      validationPipe.transform(
+        { timeoutMs: 1000 },
+        { type: 'body', metatype: UpdateAiConfigDto },
+      ),
+      BadRequestException,
+    );
+    const validTestDto = await validationPipe.transform(
+      { provider: 'codex', timeoutMs: 15000 },
+      { type: 'body', metatype: TestAiConfigDto },
+    );
+    assert.equal(validTestDto.provider, 'codex');
+    assert.equal(validTestDto.timeoutMs, 15000);
+  } finally {
+    if (prevExtractor === undefined) delete process.env.CV_IMPORT_EXTRACTOR;
+    else process.env.CV_IMPORT_EXTRACTOR = prevExtractor;
+    if (prevUrl === undefined) delete process.env.CV_IMPORT_OLLAMA_URL;
+    else process.env.CV_IMPORT_OLLAMA_URL = prevUrl;
+    if (prevModel === undefined) delete process.env.CV_IMPORT_OLLAMA_MODEL;
+    else process.env.CV_IMPORT_OLLAMA_MODEL = prevModel;
+  }
+});
+
+test('AiRuntimeService.detectProviders probes Ollama /api/tags and CLI binaries in parallel', async () => {
+  const { model } = makeAppSettingModelMock();
+  const requestedUrls = [];
+  const fetchImpl = async (url) => {
+    requestedUrls.push(String(url));
+    return new Response(
+      JSON.stringify({
+        models: [
+          {
+            name: 'qwen3:4b',
+            size: 2500000000,
+            details: { parameter_size: '4.0B' },
+          },
+        ],
+      }),
+      { status: 200 },
+    );
+  };
+
+  const cliRunner = {
+    detectCliBinary: async (cmd) => {
+      if (cmd === 'claude') {
+        return {
+          found: true,
+          binaryPath: 'C:\\Users\\dev\\AppData\\Roaming\\npm\\claude.cmd',
+          version: '2.1.0 (Claude Code)',
+        };
+      }
+      return { found: false };
+    },
+    runCliCompletion: async () => 'OK',
+  };
+
+  const service = new AiRuntimeService(model, fetchImpl, cliRunner);
+  const controller = new AiController(service);
+  const state = await controller.getConfig('http://127.0.0.1:22434/');
+
+  assert.equal(requestedUrls[0], 'http://127.0.0.1:22434/api/tags');
+  assert.equal(state.providers.length, 6);
+
+  const ollama = state.providers.find((p) => p.id === 'ollama');
+  assert.equal(ollama.available, true);
+  assert.equal(ollama.statusText, 'Running');
+  assert.deepEqual(ollama.models, [
+    { name: 'qwen3:4b', sizeBytes: 2500000000, parameterSize: '4.0B' },
+  ]);
+
+  const claude = state.providers.find((p) => p.id === 'claude');
+  assert.equal(claude.available, true);
+  assert.equal(claude.statusText, 'Installed');
+  assert.equal(claude.version, '2.1.0 (Claude Code)');
+
+  const codex = state.providers.find((p) => p.id === 'codex');
+  assert.equal(codex.available, false);
+  assert.equal(codex.statusText, 'Not found');
+  assert.ok(codex.installHint.includes('codex'));
+
+  const heuristic = state.providers.find((p) => p.id === 'heuristic');
+  assert.equal(heuristic.available, true);
+  assert.equal(heuristic.kind, 'offline');
+});
+
+test('AiRuntimeService.testConnection and complete dispatch cleanly for heuristic, ollama, and CLI', async () => {
+  const { model } = makeAppSettingModelMock();
+  const chatCalls = [];
+  const cliCalls = [];
+  let ollamaReachable = true;
+  let cliShouldFail = false;
+
+  const fetchImpl = async (url, init) => {
+    if (!ollamaReachable) {
+      throw new Error('connect ECONNREFUSED 127.0.0.1:11434');
+    }
+    chatCalls.push({ url: String(url), body: JSON.parse(init.body) });
+    return new Response(
+      JSON.stringify({ message: { content: 'OK' } }),
+      { status: 200 },
+    );
+  };
+
+  const cliRunner = {
+    detectCliBinary: async (cmd) =>
+      cmd === 'claude'
+        ? { found: true, binaryPath: '/usr/local/bin/claude', version: '2.1.0' }
+        : { found: false },
+    runCliCompletion: async (input) => {
+      cliCalls.push(input);
+      if (cliShouldFail) {
+        throw new Error('claude CLI exited with code 1: not authenticated');
+      }
+      return 'OK';
+    },
+  };
+
+  const service = new AiRuntimeService(model, fetchImpl, cliRunner);
+  const controller = new AiController(service);
+
+  const heuristicTest = await controller.testConnection({ provider: 'heuristic' });
+  assert.equal(heuristicTest.ok, true);
+  assert.equal(heuristicTest.provider, 'heuristic');
+  assert.equal(heuristicTest.latencyMs, 0);
+
+  await assert.rejects(
+    service.complete(
+      { systemPrompt: 'sys', userPrompt: 'usr' },
+      { provider: 'heuristic' },
+    ),
+    BadRequestException,
+  );
+
+  const ollamaOk = await controller.testConnection({
+    provider: 'ollama',
+    ollamaModel: 'qwen3:4b',
+  });
+  assert.equal(ollamaOk.ok, true);
+  assert.equal(ollamaOk.provider, 'ollama');
+  assert.equal(ollamaOk.model, 'qwen3:4b');
+  assert.equal(ollamaOk.preview, 'OK');
+  assert.equal(chatCalls[0].body.think, false);
+  assert.equal(chatCalls[0].body.stream, false);
+  assert.equal(chatCalls[0].body.options.temperature, 0);
+
+  ollamaReachable = false;
+  const ollamaFail = await controller.testConnection({ provider: 'ollama' });
+  assert.equal(ollamaFail.ok, false);
+  assert.ok(ollamaFail.error.includes('ECONNREFUSED'));
+
+  const claudeOk = await controller.testConnection({
+    provider: 'claude',
+    cliModel: 'sonnet',
+  });
+  assert.equal(claudeOk.ok, true);
+  assert.equal(claudeOk.provider, 'claude');
+  assert.equal(claudeOk.model, 'sonnet');
+  assert.equal(claudeOk.preview, 'OK');
+  assert.equal(cliCalls[0].provider, 'claude');
+  assert.equal(cliCalls[0].model, 'sonnet');
+
+  cliShouldFail = true;
+  const claudeFail = await controller.testConnection({ provider: 'claude' });
+  assert.equal(claudeFail.ok, false);
+  assert.ok(claudeFail.error.includes('not authenticated'));
+});
+
+test('CvImportService uses active Studio CLI provider with JSON sanitization and heuristic fallback', async () => {
+  const prevExtractor = process.env.CV_IMPORT_EXTRACTOR;
+  delete process.env.CV_IMPORT_EXTRACTOR;
+
+  try {
+    const userId = new Types.ObjectId('6970e7f360ca813431fafb01');
+    const templateId = new Types.ObjectId('6970e7f360ca813431fafbcb');
+    const { model: settingModel } = makeAppSettingModelMock({
+      key: 'ai_config',
+      provider: 'claude',
+      ollamaUrl: 'http://127.0.0.1:11434',
+      ollamaModel: 'qwen3:4b',
+      cliModel: 'claude-sonnet-4-5',
+      timeoutMs: 45000,
+      fallbackToHeuristic: true,
+    });
+
+    let cliResponseText =
+      '```json\n' +
+      JSON.stringify({
+        title: 'Ada Lovelace — Analytical Architect',
+        personalDetails: {
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+          jobTitle: 'Analytical Architect',
+          email: 'ada@example.com',
+        },
+        workExperience: [
+          {
+            jobTitle: 'Principal Mathematician',
+            employer: 'Babbage Labs',
+            startDate: 'Jan 2021',
+            endDate: 'Present',
+            description: ['- Authored algorithm notes', '- Verified engine specs'],
+          },
+        ],
+      }) +
+      '\n```';
+    let cliShouldThrow = false;
+
+    const cliRunner = {
+      detectCliBinary: async () => ({
+        found: true,
+        binaryPath: '/usr/local/bin/claude',
+        version: '2.1.0',
+      }),
+      runCliCompletion: async () => {
+        if (cliShouldThrow) throw new Error('CLI crashed');
+        return cliResponseText;
+      },
+    };
+
+    const aiRuntime = new AiRuntimeService(settingModel, async () => {
+      throw new Error('fetch should not be called for claude');
+    }, cliRunner);
+
+    const createdCvs = [];
+    const cvModel = {
+      create: async (doc) => {
+        createdCvs.push(doc);
+        return { _id: new Types.ObjectId(), ...doc };
+      },
+    };
+    const cvTemplateModel = {
+      exists: () => ({ exec: async () => ({ _id: templateId }) }),
+    };
+
+    const cvService = new CvService(cvModel, cvTemplateModel, {});
+    const importService = new CvImportService(
+      cvService,
+      cvTemplateModel,
+      undefined,
+      undefined,
+      aiRuntime,
+    );
+
+    const file = {
+      fieldname: 'file',
+      originalname: 'ada.txt',
+      mimetype: 'text/plain',
+      buffer: Buffer.from(
+        'Ada Lovelace\nAnalytical Architect\nada@example.com\n\nSkills\nMathematics, Algorithms',
+        'utf8',
+      ),
+      size: 90,
+    };
+
+    const okResult = await importService.importCvFromFile(file, userId);
+    assert.equal(okResult.importMeta.parserEngine, 'claude');
+    assert.equal(okResult.importMeta.model, 'claude-sonnet-4-5');
+    assert.equal(createdCvs[0].workExperience[0].startDate, '2021-01');
+    assert.equal(createdCvs[0].workExperience[0].endDate, '');
+    assert.ok(createdCvs[0].workExperience[0].description.includes('- Authored algorithm notes'));
+    assert.equal(createdCvs[0].skills.length, 2);
+
+    // Malformed JSON falls back to heuristic when fallbackToHeuristic=true
+    cliResponseText = 'not-json-at-all';
+    const fallbackResult = await importService.importCvFromFile(file, userId);
+    assert.equal(fallbackResult.importMeta.parserEngine, 'heuristic');
+    assert.ok(
+      fallbackResult.importMeta.warnings.some((w) => w.includes('claude refinement failed')),
+    );
+
+    // When fallbackToHeuristic=false, CLI failure throws BadGatewayException
+    await aiRuntime.updateConfig({ fallbackToHeuristic: false });
+    cliShouldThrow = true;
+    await assert.rejects(
+      importService.importCvFromFile(file, userId),
+      BadGatewayException,
+    );
+  } finally {
+    if (prevExtractor === undefined) delete process.env.CV_IMPORT_EXTRACTOR;
+    else process.env.CV_IMPORT_EXTRACTOR = prevExtractor;
+  }
+});

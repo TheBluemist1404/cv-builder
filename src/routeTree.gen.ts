@@ -9,10 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './features/~__root'
+import { Route as StudioRouteImport } from './features/~studio'
 import { Route as MyCvsRouteImport } from './features/~my-cvs'
 import { Route as IndexRouteImport } from './features/~index'
 import { Route as EditorCvIdRouteImport } from './features/~editor/~$cv-id'
 
+const StudioRoute = StudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MyCvsRoute = MyCvsRouteImport.update({
   id: '/my-cvs',
   path: '/my-cvs',
@@ -32,35 +38,46 @@ const EditorCvIdRoute = EditorCvIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/my-cvs': typeof MyCvsRoute
+  '/studio': typeof StudioRoute
   '/editor/$cv-id': typeof EditorCvIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/my-cvs': typeof MyCvsRoute
+  '/studio': typeof StudioRoute
   '/editor/$cv-id': typeof EditorCvIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/my-cvs': typeof MyCvsRoute
+  '/studio': typeof StudioRoute
   '/editor/$cv-id': typeof EditorCvIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/my-cvs' | '/editor/$cv-id'
+  fullPaths: '/' | '/my-cvs' | '/studio' | '/editor/$cv-id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/my-cvs' | '/editor/$cv-id'
-  id: '__root__' | '/' | '/my-cvs' | '/editor/$cv-id'
+  to: '/' | '/my-cvs' | '/studio' | '/editor/$cv-id'
+  id: '__root__' | '/' | '/my-cvs' | '/studio' | '/editor/$cv-id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MyCvsRoute: typeof MyCvsRoute
+  StudioRoute: typeof StudioRoute
   EditorCvIdRoute: typeof EditorCvIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/studio': {
+      id: '/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof StudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/my-cvs': {
       id: '/my-cvs'
       path: '/my-cvs'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MyCvsRoute: MyCvsRoute,
+  StudioRoute: StudioRoute,
   EditorCvIdRoute: EditorCvIdRoute,
 }
 export const routeTree = rootRouteImport

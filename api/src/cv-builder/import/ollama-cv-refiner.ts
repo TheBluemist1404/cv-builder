@@ -88,7 +88,10 @@ function modelMatches(candidate: string, target: string): boolean {
   return c.startsWith(`${t}:`);
 }
 
-function stripJsonFences(raw: string): string {
+export const CV_EXTRACTION_SYSTEM_PROMPT =
+  'Extract structured CV data strictly as JSON with keys: title, description, personalDetails {jobTitle, firstName, lastName, email, phoneNumber}, professionalSummary {summary}, workExperience [{jobTitle, employer, startDate, endDate, address, description}], education [{school, degree, startDate, endDate, address, description}], skills [{skill, description}], projects [{projectName, builtAt, startDate, endDate, description}], socialLinks [{label, link}], customSections [{sectionTitle, sectionContent}]. RULES: (1) STRICT EXTRACTION ONLY — NEVER invent, paraphrase, summarize, or hallucinate text. If Summary, Education description, or any field is not explicitly present in the CV text, return "". (2) Copy organization, employer, school, project names, and bullet wording VERBATIM without truncating characters. (3) Keep items under the exact section they appear in (never move Projects into workExperience). (4) Format dates as YYYY-MM or YYYY-MM-DD and use "" for Present/Current. (5) All description, sectionContent, and summary fields must be single strings (never JSON arrays). Keep every bullet point on its own line prefixed with "- " separated by \\n, including Technology and Reference link bullets — never merge bullets into a paragraph. (6) Set title to "<Full Name> — <Job Title>" (or "<Full Name>") and description to "".';
+
+export function stripJsonFences(raw: string): string {
   return raw
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
@@ -96,7 +99,7 @@ function stripJsonFences(raw: string): string {
     .trim();
 }
 
-function sanitizeOllamaDraft(
+export function sanitizeOllamaDraft(
   parsed: unknown,
   baseline: ExtractedCvDraft,
 ): ExtractedCvDraft | null {
@@ -220,6 +223,8 @@ function sanitizeOllamaDraft(
   };
 }
 
+export const sanitizeAiCvDraft = sanitizeOllamaDraft;
+
 async function fetchWithTimeout(
   fetchImpl: FetchLike,
   url: string,
@@ -248,8 +253,8 @@ export class OllamaCvRefiner implements CvImportExtractor {
     this.config = config ?? {};
   }
 
-  private resolveMode(): CvImportMode {
-    const raw = (this.config.mode ?? process.env.CV_IMPORT_EXTRACTOR ?? 'auto')
+  private resolveMode(override?: Partial<OllamaRefinerConfig>): CvImportMode {
+    const raw = (override?.mode ?? this.config.mode ?? process.env.CV_IMPORT_EXTRACTOR ?? 'auto')
       .trim()
       .toLowerCase();
     if (raw === 'heuristic' || raw === 'ollama' || raw === 'auto') {
@@ -258,25 +263,28 @@ export class OllamaCvRefiner implements CvImportExtractor {
     return 'auto';
   }
 
-  private resolveUrl(): string {
-    return (this.config.ollamaUrl ?? process.env.CV_IMPORT_OLLAMA_URL ?? DEFAULT_OLLAMA_URL)
+  private resolveUrl(override?: Partial<OllamaRefinerConfig>): string {
+    return (override?.ollamaUrl ?? this.config.ollamaUrl ?? process.env.CV_IMPORT_OLLAMA_URL ?? DEFAULT_OLLAMA_URL)
       .trim()
       .replace(/\/+$/, '');
   }
 
-  private resolveModel(): string {
-    return (this.config.model ?? process.env.CV_IMPORT_OLLAMA_MODEL ?? DEFAULT_OLLAMA_MODEL).trim();
+  private resolveModel(override?: Partial<OllamaRefinerConfig>): string {
+    return (override?.model ?? this.config.model ?? process.env.CV_IMPORT_OLLAMA_MODEL ?? DEFAULT_OLLAMA_MODEL).trim();
   }
 
-  async extract(input: { text: string; filename?: string }): Promise<CvImportExtractResult> {
+  async extract(
+    input: { text: string; filename?: string },
+    override?: Partial<OllamaRefinerConfig>,
+  ): Promise<CvImportExtractResult> {
     const baseline = this.heuristicParser.extract(input);
-    const mode = this.resolveMode();
+    const mode = this.resolveMode(override);
 
     if (mode === 'heuristic') {
       return baseline;
     }
 
-    const fetchImpl: FetchLike = this.config.fetchImpl ?? globalThis.fetch;
+    const fetchImpl: FetchLike = override?.fetchImpl ?? this.config.fetchImpl ?? globalThis.fetch;
     if (typeof fetchImpl !== 'function') {
       return {
         ...baseline,
@@ -284,10 +292,10 @@ export class OllamaCvRefiner implements CvImportExtractor {
       };
     }
 
-    const ollamaUrl = this.resolveUrl();
-    const model = this.resolveModel();
-    const tagsTimeout = this.config.tagsTimeoutMs ?? TAGS_TIMEOUT_MS;
-    const chatTimeout = this.config.chatTimeoutMs ?? CHAT_TIMEOUT_MS;
+    const ollamaUrl = this.resolveUrl(override);
+    const model = this.resolveModel(override);
+    const tagsTimeout = override?.tagsTimeoutMs ?? this.config.tagsTimeoutMs ?? TAGS_TIMEOUT_MS;
+    const chatTimeout = override?.chatTimeoutMs ?? this.config.chatTimeoutMs ?? CHAT_TIMEOUT_MS;
 
     try {
       const tagsRes = await fetchWithTimeout(
@@ -342,8 +350,7 @@ export class OllamaCvRefiner implements CvImportExtractor {
             messages: [
               {
                 role: 'system',
-                content:
-                  'Extract structured CV data strictly as JSON with keys: title, description, personalDetails {jobTitle, firstName, lastName, email, phoneNumber}, professionalSummary {summary}, workExperience [{jobTitle, employer, startDate, endDate, address, description}], education [{school, degree, startDate, endDate, address, description}], skills [{skill, description}], projects [{projectName, builtAt, startDate, endDate, description}], socialLinks [{label, link}], customSections [{sectionTitle, sectionContent}]. RULES: (1) STRICT EXTRACTION ONLY — NEVER invent, paraphrase, summarize, or hallucinate text. If Summary, Education description, or any field is not explicitly present in the CV text, return "". (2) Copy organization, employer, school, project names, and bullet wording VERBATIM without truncating characters. (3) Keep items under the exact section they appear in (never move Projects into workExperience). (4) Format dates as YYYY-MM or YYYY-MM-DD and use "" for Present/Current. (5) All description, sectionContent, and summary fields must be single strings (never JSON arrays). Keep every bullet point on its own line prefixed with "- " separated by \\n, including Technology and Reference link bullets — never merge bullets into a paragraph. (6) Set title to "<Full Name> — <Job Title>" (or "<Full Name>") and description to "".',
+                content: CV_EXTRACTION_SYSTEM_PROMPT,
               },
               {
                 role: 'user',

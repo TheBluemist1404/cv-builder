@@ -16,6 +16,7 @@ export function Navigation() {
 
   const isHome = pathname === '/';
   const isLibrary = pathname.startsWith('/my-cvs');
+  const isStudio = pathname.startsWith('/studio');
 
   return (
     <header className="sticky top-0 z-30 h-14 border-b border-line bg-white">
@@ -55,6 +56,17 @@ export function Navigation() {
               }`}
             >
               My CVs
+            </Link>
+            <Link
+              to="/studio"
+              aria-current={isStudio ? 'page' : undefined}
+              className={`inline-flex h-[34px] items-center rounded-md px-2.5 text-sm transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+                isStudio
+                  ? 'bg-primary-white font-semibold text-primary'
+                  : 'text-tertiary hover:text-primary'
+              }`}
+            >
+              Studio
             </Link>
           </nav>
         </div>

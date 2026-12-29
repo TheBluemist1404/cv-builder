@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AiModule } from '../ai';
 import { StorageModule } from '../storage.module';
 import { CVCollectionName, CVTemplateCollectionName } from '../constants';
 
@@ -29,6 +30,7 @@ import {
       },
     ]),
     StorageModule,
+    AiModule,
   ],
   controllers: [CvTemplateController, CvController],
   providers: [

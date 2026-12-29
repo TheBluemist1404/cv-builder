@@ -46,4 +46,5 @@ export const cvBuilderKeys = {
     [...cvBuilderKeys.all, 'cv', cvId, 'thumbnail', 'upload-url'] as const,
   cvPhoto: (cvId: string) =>
     [...cvBuilderKeys.all, 'cv', cvId, 'photo', 'download-url'] as const,
+  aiStudio: () => [...cvBuilderKeys.all, 'ai-studio'] as const,
 };

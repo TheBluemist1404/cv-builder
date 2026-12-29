@@ -107,10 +107,68 @@ export type PaginatedResponse<T> = {
   tagCounts?: Record<string, number>;
 };
 
+export type AiProviderId =
+  | 'ollama'
+  | 'claude'
+  | 'codex'
+  | 'gemini'
+  | 'grok'
+  | 'heuristic';
+
+export interface AiConfig {
+  provider: AiProviderId;
+  ollamaUrl: string;
+  ollamaModel: string;
+  cliModel: string;
+  timeoutMs: number;
+  fallbackToHeuristic: boolean;
+  updatedAt?: string;
+}
+
+export interface DetectedOllamaModel {
+  name: string;
+  sizeBytes?: number;
+  parameterSize?: string;
+}
+
+export interface DetectedAiProvider {
+  id: AiProviderId;
+  label: string;
+  kind: 'local-server' | 'cli' | 'offline';
+  available: boolean;
+  statusText: string;
+  binaryPath?: string;
+  version?: string;
+  models?: DetectedOllamaModel[];
+  installHint?: string;
+}
+
+export interface AiStudioStateResponse {
+  config: AiConfig;
+  providers: DetectedAiProvider[];
+}
+
+export interface AiTestRequest {
+  provider?: AiProviderId;
+  ollamaUrl?: string;
+  ollamaModel?: string;
+  cliModel?: string;
+  timeoutMs?: number;
+}
+
+export interface AiTestResponse {
+  ok: boolean;
+  provider: AiProviderId;
+  model?: string;
+  latencyMs: number;
+  preview?: string;
+  error?: string;
+}
+
 export interface CvImportMeta {
   sourceFormat: string;
   textExtractor: string;
-  parserEngine: 'heuristic' | 'ollama';
+  parserEngine: AiProviderId;
   model?: string;
   warnings: string[];
 }

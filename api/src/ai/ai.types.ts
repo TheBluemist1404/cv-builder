@@ -1,0 +1,87 @@
+export type AiProviderId = 'ollama' | 'claude' | 'codex' | 'gemini' | 'grok' | 'heuristic';
+
+export type CliAiProviderId = 'claude' | 'codex' | 'gemini' | 'grok';
+
+export interface AiConfig {
+  provider: AiProviderId;
+  ollamaUrl: string;
+  ollamaModel: string;
+  cliModel: string;
+  timeoutMs: number;
+  fallbackToHeuristic: boolean;
+  updatedAt?: string;
+}
+
+export interface DetectedOllamaModel {
+  name: string;
+  sizeBytes?: number;
+  parameterSize?: string;
+}
+
+export interface DetectedAiProvider {
+  id: AiProviderId;
+  label: string;
+  kind: 'local-server' | 'cli' | 'offline';
+  available: boolean;
+  statusText: string;
+  binaryPath?: string;
+  version?: string;
+  models?: DetectedOllamaModel[];
+  installHint?: string;
+}
+
+export interface AiStudioStateResponse {
+  config: AiConfig;
+  providers: DetectedAiProvider[];
+}
+
+export interface AiTestRequest {
+  provider?: AiProviderId;
+  ollamaUrl?: string;
+  ollamaModel?: string;
+  cliModel?: string;
+  timeoutMs?: number;
+}
+
+export interface AiTestResponse {
+  ok: boolean;
+  provider: AiProviderId;
+  model?: string;
+  latencyMs: number;
+  preview?: string;
+  error?: string;
+}
+
+export interface AiCompletionRequest {
+  systemPrompt: string;
+  userPrompt: string;
+  jsonMode?: boolean;
+  timeoutMs?: number;
+}
+
+export interface AiCompletionResult {
+  text: string;
+  provider: AiProviderId;
+  model?: string;
+  latencyMs: number;
+}
+
+export interface CliBinaryInfo {
+  found: boolean;
+  binaryPath?: string;
+  version?: string;
+}
+
+export interface CliCompletionInput {
+  provider: CliAiProviderId;
+  binaryPath: string;
+  systemPrompt: string;
+  userPrompt: string;
+  model?: string;
+  timeoutMs: number;
+}
+
+export interface CliRunner {
+  detectCliBinary(command: string): Promise<CliBinaryInfo>;
+  runCliCompletion(input: CliCompletionInput): Promise<string>;
+}
