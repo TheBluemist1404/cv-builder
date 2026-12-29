@@ -2,6 +2,7 @@ import type { WorkExperienceType } from '@/types/cv-builder';
 import { Plus } from 'lucide-react';
 
 import { createEmptyWorkExperience } from '../../constants/default-cv';
+import { InlineAiImproveButton } from '../../editor/ai/inline-ai-improver';
 import { useCvEditorStore } from '../../editor/cv-editor-store';
 import { formatDateRange } from '../../editor/document/utils/format-date';
 import formatDateToInputDate from '../../editor/document/utils/format-input-date';
@@ -13,10 +14,15 @@ import type { SectionBoxProps } from './personal-details';
 
 interface InfoCardContentProps {
   work: WorkExperienceType;
+  targetRole?: string;
   setWork: (updatedWork: WorkExperienceType) => void;
 }
 
-function InfoCardContent({ work, setWork }: InfoCardContentProps) {
+function InfoCardContent({
+  work,
+  targetRole,
+  setWork,
+}: InfoCardContentProps) {
   function updateField<K extends keyof WorkExperienceType>(
     key: K,
     value: WorkExperienceType[K],
@@ -62,9 +68,25 @@ function InfoCardContent({ work, setWork }: InfoCardContentProps) {
         onChange={(e) => updateField('address', e.target.value)}
       />
       <div className="sm:col-span-2">
-        <span className="mb-1.5 block text-[13px] font-semibold text-tertiary">
-          Description
-        </span>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="text-[13px] font-semibold text-tertiary">
+            Description
+          </span>
+          <InlineAiImproveButton
+            section="workExperience"
+            itemLabel={
+              [work.jobTitle, work.employer].filter(Boolean).join(' · ') ||
+              'Work experience'
+            }
+            value={work.description}
+            context={{
+              jobTitle: work.jobTitle,
+              employer: work.employer,
+              targetRole,
+            }}
+            onApply={(next) => updateField('description', next)}
+          />
+        </div>
         <RichTextEditor
           initialValue={work.description}
           updateFn={(content) => updateField('description', content)}
@@ -83,6 +105,9 @@ export default function WorkExperience({
 }: SectionBoxProps) {
   const workExperience =
     useCvEditorStore((state) => state.cv?.workExperience) ?? [];
+  const targetRole =
+    useCvEditorStore((state) => state.cv?.personalDetails?.jobTitle) ||
+    undefined;
   const updateCvField = useCvEditorStore((state) => state.updateCvField);
 
   function setWorkExperience(newWorkExperience: WorkExperienceType[]) {
@@ -127,6 +152,7 @@ export default function WorkExperience({
         >
           <InfoCardContent
             work={work}
+            targetRole={targetRole}
             setWork={(updatedWork) =>
               setWorkExperience(
                 workExperience.map((item) =>

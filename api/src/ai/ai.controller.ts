@@ -1,13 +1,21 @@
 import { Body, Controller, Get, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth';
-import { AiRefreshRequestDto, TestAiConfigDto, UpdateAiConfigDto } from './ai.dto';
+import { AiAssistantService } from './ai-assistant.service';
+import { AiRefreshRequestDto, AiImproveTextDto, TestAiConfigDto, UpdateAiConfigDto } from './ai.dto';
 import { AiRuntimeService } from './ai-runtime.service';
-import type { AiStudioStateResponse, AiTestResponse } from './ai.types';
+import type {
+  AiImproveTextResponse,
+  AiStudioStateResponse,
+  AiTestResponse,
+} from './ai.types';
 
 @UseGuards(AuthGuard)
 @Controller('cv-builder/ai')
 export class AiController {
-  constructor(private readonly aiRuntimeService: AiRuntimeService) {}
+  constructor(
+    private readonly aiRuntimeService: AiRuntimeService,
+    private readonly aiAssistantService: AiAssistantService,
+  ) {}
 
   @Get('config')
   async getConfig(
@@ -36,5 +44,12 @@ export class AiController {
     @Body() body: TestAiConfigDto,
   ): Promise<AiTestResponse> {
     return this.aiRuntimeService.testConnection(body);
+  }
+
+  @Post('improve-text')
+  async improveText(
+    @Body() body: AiImproveTextDto,
+  ): Promise<AiImproveTextResponse> {
+    return this.aiAssistantService.improveText(body);
   }
 }

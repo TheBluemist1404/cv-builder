@@ -268,6 +268,16 @@ export function richTextToTypst(
 }
 
 /**
+ * Extracts newline-preserved plain text from legacy or `<!--rt-->`-encoded rich text.
+ */
+export function richTextToPlainLines(raw: string | null | undefined): string {
+  if (!raw) return '';
+  return deserializeRichText(raw)
+    .map((paragraph) => paragraph.children.map((leaf) => leaf.text).join(''))
+    .join('\n');
+}
+
+/**
  * Extracts normalized plain text from legacy or `<!--rt-->`-encoded rich text for summaries and card headers.
  */
 export function stripRichText(raw: string | null | undefined): string {

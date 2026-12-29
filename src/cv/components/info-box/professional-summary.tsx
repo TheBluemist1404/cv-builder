@@ -1,5 +1,6 @@
 import type { ProfessionalSummaryType } from '@/types/cv-builder';
 
+import { InlineAiImproveButton } from '../../editor/ai/inline-ai-improver';
 import { useCvEditorStore } from '../../editor/cv-editor-store';
 import InfoBoxWrapper from '../info-box-wrapper';
 import RichTextEditor from '../rich-text-editor';
@@ -14,6 +15,9 @@ export default function ProfessionalSummary({
   const professionalSummary = useCvEditorStore(
     (state) => state.cv?.professionalSummary,
   );
+  const targetRole =
+    useCvEditorStore((state) => state.cv?.personalDetails?.jobTitle) ||
+    undefined;
   const updateCvField = useCvEditorStore((state) => state.updateCvField);
 
   function setProfessionalSummary(newSummary: ProfessionalSummaryType) {
@@ -28,9 +32,18 @@ export default function ProfessionalSummary({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <p className="mb-2.5 text-[13px] text-tertiary">
-        Two to four short sentences: the role you want, what you did and the results that prove it.
-      </p>
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <p className="text-[13px] text-tertiary">
+          Two to four short sentences: the role you want, what you did and the results that prove it.
+        </p>
+        <InlineAiImproveButton
+          section="summary"
+          itemLabel="Professional summary"
+          value={professionalSummary?.summary ?? ''}
+          context={{ targetRole }}
+          onApply={(next) => setProfessionalSummary({ summary: next })}
+        />
+      </div>
       <RichTextEditor
         initialValue={professionalSummary?.summary ?? ''}
         updateFn={(content) => setProfessionalSummary({ summary: content })}

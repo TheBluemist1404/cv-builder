@@ -5,10 +5,16 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import type { AiConfig, AiProviderId, AiTestRequest } from '@/types/cv-builder';
+import type {
+  AiConfig,
+  AiImproveTextRequest,
+  AiProviderId,
+  AiTestRequest,
+} from '@/types/cv-builder';
 
 import {
   getAiStudioState,
+  improveCvText,
   refreshAiProviders,
   testAiConnection,
   updateAiConfig,
@@ -62,5 +68,11 @@ export function useRefreshAiProviders() {
         );
       }
     },
+  });
+}
+
+export function useImproveCvText() {
+  return useMutation({
+    mutationFn: (payload: AiImproveTextRequest) => improveCvText(payload),
   });
 }

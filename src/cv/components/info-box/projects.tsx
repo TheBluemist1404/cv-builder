@@ -2,6 +2,7 @@ import type { ProjectType } from '@/types/cv-builder';
 import { Plus } from 'lucide-react';
 
 import { createEmptyProject } from '../../constants/default-cv';
+import { InlineAiImproveButton } from '../../editor/ai/inline-ai-improver';
 import { useCvEditorStore } from '../../editor/cv-editor-store';
 import { formatDateRange } from '../../editor/document/utils/format-date';
 import formatDateToInputDate from '../../editor/document/utils/format-input-date';
@@ -13,10 +14,15 @@ import type { SectionBoxProps } from './personal-details';
 
 interface InfoCardContentProps {
   project: ProjectType;
+  targetRole?: string;
   setProject: (updatedProject: ProjectType) => void;
 }
 
-function InfoCardContent({ project, setProject }: InfoCardContentProps) {
+function InfoCardContent({
+  project,
+  targetRole,
+  setProject,
+}: InfoCardContentProps) {
   function updateField<K extends keyof ProjectType>(
     key: K,
     value: ProjectType[K],
@@ -55,9 +61,26 @@ function InfoCardContent({ project, setProject }: InfoCardContentProps) {
         onChange={(e) => updateField('endDate', e.target.value || null)}
       />
       <div className="sm:col-span-2">
-        <span className="mb-1.5 block text-[13px] font-semibold text-tertiary">
-          Description
-        </span>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="text-[13px] font-semibold text-tertiary">
+            Description
+          </span>
+          <InlineAiImproveButton
+            section="project"
+            itemLabel={
+              [project.projectName, project.builtAt]
+                .filter(Boolean)
+                .join(' · ') || 'Project'
+            }
+            value={project.description}
+            context={{
+              projectName: project.projectName,
+              builtAt: project.builtAt,
+              targetRole,
+            }}
+            onApply={(next) => updateField('description', next)}
+          />
+        </div>
         <RichTextEditor
           initialValue={project.description}
           updateFn={(content) => updateField('description', content)}
@@ -75,6 +98,9 @@ export default function Projects({
   onOpenChange,
 }: SectionBoxProps) {
   const projects = useCvEditorStore((state) => state.cv?.projects) ?? [];
+  const targetRole =
+    useCvEditorStore((state) => state.cv?.personalDetails?.jobTitle) ||
+    undefined;
   const updateCvField = useCvEditorStore((state) => state.updateCvField);
 
   function setProjects(newProjects: ProjectType[]) {
@@ -115,6 +141,7 @@ export default function Projects({
         >
           <InfoCardContent
             project={project}
+            targetRole={targetRole}
             setProject={(updatedProject) =>
               setProjects(
                 projects.map((item) =>

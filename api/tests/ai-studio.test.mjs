@@ -12,13 +12,16 @@ const {
 const { Types } = require('mongoose');
 
 const {
+  AiAssistantService,
   AiController,
+  AiImproveTextDto,
   AiRefreshRequestDto,
   AiRuntimeService,
   TestAiConfigDto,
   UpdateAiConfigDto,
   parseAgyModelsOutput,
   parseGrokModelsOutput,
+  parseImproveTextResponse,
   probeCliModels,
 } = require('../dist/ai/index.js');
 const { CvImportService } = require('../dist/cv-builder/import/index.js');
@@ -206,7 +209,7 @@ test('AiRuntimeService.detectProviders probes Ollama /api/tags, agy/claude/grok 
   };
 
   const service = new AiRuntimeService(model, fetchImpl, cliRunner);
-  const controller = new AiController(service);
+  const controller = new AiController(service, new AiAssistantService(service));
   const state = await controller.getConfig('http://127.0.0.1:22434/');
 
   assert.equal(requestedUrls[0], 'http://127.0.0.1:22434/api/tags');
@@ -320,7 +323,7 @@ test('AiRuntimeService.testConnection and complete dispatch cleanly for heuristi
   };
 
   const service = new AiRuntimeService(model, fetchImpl, cliRunner);
-  const controller = new AiController(service);
+  const controller = new AiController(service, new AiAssistantService(service));
 
   const heuristicTest = await controller.testConnection({ provider: 'heuristic' });
   assert.equal(heuristicTest.ok, true);
@@ -497,4 +500,234 @@ test('CvImportService uses active Studio CLI provider with JSON sanitization and
     if (prevExtractor === undefined) delete process.env.CV_IMPORT_EXTRACTOR;
     else process.env.CV_IMPORT_EXTRACTOR = prevExtractor;
   }
+});
+
+test('AiImproveTextDto validates sections, modes, lengths, and nested context', async () => {
+  const valid = await validationPipe.transform(
+    {
+      section: 'workExperience',
+      text: '- Built API endpoints\n- Wrote unit tests',
+      mode: 'impact',
+      instruction: 'Highlight reliability',
+      context: {
+        jobTitle: 'Backend Engineer',
+        employer: 'Acme Corp',
+        targetRole: 'Staff Engineer',
+      },
+    },
+    { type: 'body', metatype: AiImproveTextDto },
+  );
+
+  assert.equal(valid.section, 'workExperience');
+  assert.equal(valid.mode, 'impact');
+  assert.equal(valid.context.jobTitle, 'Backend Engineer');
+
+  await assert.rejects(
+    validationPipe.transform(
+      { section: 'skills', text: 'TypeScript' },
+      { type: 'body', metatype: AiImproveTextDto },
+    ),
+    BadRequestException,
+  );
+
+  await assert.rejects(
+    validationPipe.transform(
+      { section: 'summary', text: 'Hello', mode: 'magic' },
+      { type: 'body', metatype: AiImproveTextDto },
+    ),
+    BadRequestException,
+  );
+
+  await assert.rejects(
+    validationPipe.transform(
+      { section: 'summary', text: '' },
+      { type: 'body', metatype: AiImproveTextDto },
+    ),
+    BadRequestException,
+  );
+
+  await assert.rejects(
+    validationPipe.transform(
+      {
+        section: 'summary',
+        text: 'Valid summary',
+        instruction: 'x'.repeat(501),
+      },
+      { type: 'body', metatype: AiImproveTextDto },
+    ),
+    BadRequestException,
+  );
+
+  await assert.rejects(
+    validationPipe.transform(
+      {
+        section: 'education',
+        text: 'Studied CS',
+        context: { school: 'U'.repeat(201) },
+      },
+      { type: 'body', metatype: AiImproveTextDto },
+    ),
+    BadRequestException,
+  );
+});
+
+test('parseImproveTextResponse handles fenced JSON, prose prefix, array-to-bullet coercion, and rejects unusable payloads', () => {
+  const parsed = parseImproveTextResponse(
+    'Here is your refined text:\n```json\n' +
+      JSON.stringify({
+        improvedText: ['• Built API', '**Fast** sync', '* Wrote tests'],
+        rationale: 'Improved action verbs\nand formatting.',
+      }) +
+      '\n```\nHope this helps!',
+  );
+
+  assert.equal(parsed.improvedText, '- Built API\nFast sync\n- Wrote tests');
+  assert.equal(parsed.rationale, 'Improved action verbs and formatting.');
+
+  const stringParsed = parseImproveTextResponse(
+    JSON.stringify({
+      improvedText: '* __Led__ migration\n\n\n\n  • Cut latency',
+    }),
+  );
+  assert.equal(stringParsed.improvedText, '- Led migration\n\n  - Cut latency');
+  assert.equal(stringParsed.rationale, 'Refined wording for clarity and impact.');
+
+  assert.throws(() => parseImproveTextResponse('not json at all'), BadGatewayException);
+  assert.throws(
+    () => parseImproveTextResponse(JSON.stringify({ improvedText: '   ', rationale: 'Empty' })),
+    BadGatewayException,
+  );
+});
+
+test('AiAssistantService and AiController.improveText enforce validation, support ollama/claude, and map timeouts/failures', async () => {
+  const { model } = makeAppSettingModelMock({
+    key: 'ai_config',
+    provider: 'heuristic',
+    ollamaUrl: 'http://127.0.0.1:11434',
+    ollamaModel: 'qwen3:4b',
+    cliModel: '',
+    timeoutMs: 45000,
+    fallbackToHeuristic: true,
+  });
+
+  let ollamaBehavior = 'ok';
+  let cliBehavior = 'ok';
+  const ollamaPrompts = [];
+
+  const fetchImpl = async (_url, init) => {
+    if (ollamaBehavior === 'timeout') {
+      const err = new Error('The operation was aborted');
+      err.name = 'AbortError';
+      throw err;
+    }
+    const body = JSON.parse(init.body);
+    ollamaPrompts.push(body);
+    return new Response(
+      JSON.stringify({
+        message: {
+          content: JSON.stringify({
+            improvedText: '- Architected fault-tolerant ingestion APIs\n- Authored automated unit test suite',
+            rationale: 'Strengthened verbs while keeping original facts.',
+          }),
+        },
+      }),
+      { status: 200 },
+    );
+  };
+
+  const cliRunner = {
+    detectCliBinary: async (cmd) =>
+      cmd === 'claude'
+        ? { found: true, binaryPath: '/usr/local/bin/claude', version: '2.1.0' }
+        : { found: false },
+    runCliCompletion: async () => {
+      if (cliBehavior === 'malformed') {
+        return 'Sure! Here are some thoughts without JSON.';
+      }
+      if (cliBehavior === 'timeout') {
+        const err = new Error('The operation was aborted');
+        err.name = 'AbortError';
+        throw err;
+      }
+      return '```json\n{"improvedText":"Delivered resilient payment microservices.","rationale":"Concise executive summary."}\n```';
+    },
+  };
+
+  const runtime = new AiRuntimeService(model, fetchImpl, cliRunner);
+  const assistant = new AiAssistantService(runtime);
+  const controller = new AiController(runtime, assistant);
+
+  // Heuristic provider rejection
+  await assert.rejects(
+    controller.improveText({ section: 'summary', text: 'Experienced engineer.' }),
+    BadRequestException,
+  );
+
+  // Switch to ollama
+  await runtime.updateConfig({ provider: 'ollama', ollamaModel: 'qwen3:4b' });
+
+  // Blank text rejection
+  await assert.rejects(
+    controller.improveText({ section: 'summary', text: '   \r\n  ' }),
+    BadRequestException,
+  );
+
+  // Custom mode missing instruction rejection
+  await assert.rejects(
+    controller.improveText({
+      section: 'summary',
+      text: 'Experienced engineer.',
+      mode: 'custom',
+      instruction: '   ',
+    }),
+    BadRequestException,
+  );
+
+  // Successful ollama completion via controller
+  const ollamaRes = await controller.improveText({
+    section: 'workExperience',
+    text: 'Built ingestion APIs\r\nWrote unit tests',
+    mode: 'impact',
+    context: { jobTitle: 'Senior Engineer', employer: 'Acme' },
+  });
+  assert.equal(ollamaRes.originalText, 'Built ingestion APIs\nWrote unit tests');
+  assert.equal(
+    ollamaRes.improvedText,
+    '- Architected fault-tolerant ingestion APIs\n- Authored automated unit test suite',
+  );
+  assert.equal(ollamaRes.rationale, 'Strengthened verbs while keeping original facts.');
+  assert.equal(ollamaRes.provider, 'ollama');
+  assert.equal(ollamaRes.model, 'qwen3:4b');
+  assert.equal(typeof ollamaRes.latencyMs, 'number');
+  assert.equal(ollamaPrompts[0].format, 'json');
+  assert.ok(ollamaPrompts[0].messages[1].content.includes('Job Title: Senior Engineer'));
+
+  // Timeout maps to BadGatewayException with timeout message
+  ollamaBehavior = 'timeout';
+  await assert.rejects(
+    controller.improveText({ section: 'summary', text: 'Built scalable systems.' }),
+    (err) =>
+      err instanceof BadGatewayException &&
+      err.message.includes('AI request timed out.'),
+  );
+
+  // Switch to claude CLI
+  await runtime.updateConfig({ provider: 'claude', cliModel: 'sonnet' });
+  const claudeRes = await controller.improveText({
+    section: 'summary',
+    text: 'Worked on payment microservices.',
+    mode: 'custom',
+    instruction: 'Make it crisp and formal.',
+  });
+  assert.equal(claudeRes.provider, 'claude');
+  assert.equal(claudeRes.model, 'sonnet');
+  assert.equal(claudeRes.improvedText, 'Delivered resilient payment microservices.');
+  assert.equal(claudeRes.rationale, 'Concise executive summary.');
+
+  // Malformed JSON from claude maps to BadGatewayException
+  cliBehavior = 'malformed';
+  await assert.rejects(
+    controller.improveText({ section: 'summary', text: 'Worked on payment microservices.' }),
+    BadGatewayException,
+  );
 });

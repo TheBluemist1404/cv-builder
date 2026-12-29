@@ -103,3 +103,40 @@ export interface CliRunner {
   probeCliModels?(provider: CliAiProviderId, binaryPath: string): Promise<CliModelProbeResult>;
   runCliCompletion(input: CliCompletionInput): Promise<string>;
 }
+
+export type AiImproveSection =
+  | 'summary'
+  | 'workExperience'
+  | 'project'
+  | 'education'
+  | 'customSection';
+
+export type AiImproveMode = 'tighten' | 'impact' | 'ats' | 'custom';
+
+export interface AiImproveContext {
+  jobTitle?: string;
+  employer?: string;
+  projectName?: string;
+  builtAt?: string;
+  degree?: string;
+  school?: string;
+  sectionTitle?: string;
+  targetRole?: string;
+}
+
+export interface AiImproveTextRequest {
+  section: AiImproveSection;
+  text: string;
+  mode?: AiImproveMode;
+  instruction?: string;
+  context?: AiImproveContext;
+}
+
+export interface AiImproveTextResponse {
+  originalText: string;
+  improvedText: string;
+  rationale: string;
+  provider: AiProviderId;
+  model?: string;
+  latencyMs: number;
+}

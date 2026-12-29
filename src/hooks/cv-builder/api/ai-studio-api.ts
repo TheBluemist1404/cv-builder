@@ -2,6 +2,8 @@ import axios from 'axios';
 
 import type {
   AiConfig,
+  AiImproveTextRequest,
+  AiImproveTextResponse,
   AiProviderId,
   AiStudioStateResponse,
   AiTestRequest,
@@ -53,6 +55,17 @@ export async function refreshAiProviders(payload?: {
   const response = await aiStudioApi.post<AiStudioStateResponse>(
     `${AI_STUDIO_API_PREFIX}/refresh`,
     payload ?? {},
+  );
+  return response.data;
+}
+
+export async function improveCvText(
+  payload: AiImproveTextRequest,
+): Promise<AiImproveTextResponse> {
+  const response = await aiStudioApi.post<AiImproveTextResponse>(
+    `${AI_STUDIO_API_PREFIX}/improve-text`,
+    payload,
+    { timeout: 120_000 },
   );
   return response.data;
 }

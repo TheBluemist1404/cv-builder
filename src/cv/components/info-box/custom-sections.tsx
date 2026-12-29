@@ -2,6 +2,7 @@ import type { CustomSectionType } from '@/types/cv-builder';
 import { Plus } from 'lucide-react';
 
 import { createEmptyCustomSection } from '../../constants/default-cv';
+import { InlineAiImproveButton } from '../../editor/ai/inline-ai-improver';
 import { useCvEditorStore } from '../../editor/cv-editor-store';
 import { stripRichText } from '../../editor/document/utils/rich-text';
 import InfoBoxWrapper from '../info-box-wrapper';
@@ -12,11 +13,13 @@ import type { SectionBoxProps } from './personal-details';
 
 interface InfoCardContentProps {
   customSection: CustomSectionType;
+  targetRole?: string;
   setCustomSection: (updatedCustomSection: CustomSectionType) => void;
 }
 
 function InfoCardContent({
   customSection,
+  targetRole,
   setCustomSection,
 }: InfoCardContentProps) {
   function updateField<K extends keyof CustomSectionType>(
@@ -38,9 +41,21 @@ function InfoCardContent({
         onChange={(e) => updateField('sectionTitle', e.target.value)}
       />
       <div>
-        <span className="mb-1.5 block text-[13px] font-semibold text-tertiary">
-          Content
-        </span>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="text-[13px] font-semibold text-tertiary">
+            Content
+          </span>
+          <InlineAiImproveButton
+            section="customSection"
+            itemLabel={customSection.sectionTitle || 'Custom section'}
+            value={customSection.sectionContent}
+            context={{
+              sectionTitle: customSection.sectionTitle,
+              targetRole,
+            }}
+            onApply={(next) => updateField('sectionContent', next)}
+          />
+        </div>
         <RichTextEditor
           initialValue={customSection.sectionContent}
           updateFn={(content) => updateField('sectionContent', content)}
@@ -59,6 +74,9 @@ export default function CustomSections({
 }: SectionBoxProps) {
   const customSections =
     useCvEditorStore((state) => state.cv?.customSections) ?? [];
+  const targetRole =
+    useCvEditorStore((state) => state.cv?.personalDetails?.jobTitle) ||
+    undefined;
   const updateCvField = useCvEditorStore((state) => state.updateCvField);
 
   function setCustomSections(newCustomSections: CustomSectionType[]) {
@@ -101,6 +119,7 @@ export default function CustomSections({
           >
             <InfoCardContent
               customSection={customSection}
+              targetRole={targetRole}
               setCustomSection={(updatedCustomSection) =>
                 setCustomSections(
                   customSections.map((item) =>

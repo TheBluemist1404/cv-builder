@@ -44,4 +44,5 @@ export {
   useUpdateAiConfig,
   useTestAiConnection,
   useRefreshAiProviders,
+  useImproveCvText,
 } from './use-ai-studio';

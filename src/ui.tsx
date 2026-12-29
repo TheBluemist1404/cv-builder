@@ -261,10 +261,11 @@ const openModalStack: symbol[] = [];
 let savedBodyOverflow: string | null = null;
 let rootHadInertBeforeModal = false;
 
-const MODAL_SIZE_CLASS: Record<'sm' | 'md' | 'lg', string> = {
+const MODAL_SIZE_CLASS: Record<'sm' | 'md' | 'lg' | 'xl', string> = {
   sm: 'max-w-sm',
   md: 'max-w-md',
   lg: 'max-w-lg',
+  xl: 'max-w-2xl',
 };
 
 interface ModalDialogProps {
@@ -276,7 +277,7 @@ interface ModalDialogProps {
   ariaLabelledBy?: string;
   ariaDescribedBy?: string;
   role?: 'dialog' | 'alertdialog';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   disableClose?: boolean;
   hideCloseButton?: boolean;
   initialFocusRef?: RefObject<HTMLElement | null>;
@@ -450,7 +451,7 @@ export function ModalDialog({
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         onClick={(event) => event.stopPropagation()}
-        className={`w-full ${MODAL_SIZE_CLASS[size]} rounded-[10px] border border-line bg-white p-6 shadow-lg`}
+        className={`w-full ${MODAL_SIZE_CLASS[size]} max-h-[calc(100vh-2rem)] overflow-y-auto rounded-[10px] border border-line bg-white p-6 shadow-lg`}
       >
         {title && (
           <div className="mb-4 flex items-start justify-between gap-3">

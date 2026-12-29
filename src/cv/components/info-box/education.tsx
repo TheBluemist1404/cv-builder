@@ -2,6 +2,7 @@ import type { EducationType } from '@/types/cv-builder';
 import { Plus } from 'lucide-react';
 
 import { createEmptyEducation } from '../../constants/default-cv';
+import { InlineAiImproveButton } from '../../editor/ai/inline-ai-improver';
 import { useCvEditorStore } from '../../editor/cv-editor-store';
 import { formatDateRange } from '../../editor/document/utils/format-date';
 import formatDateToInputDate from '../../editor/document/utils/format-input-date';
@@ -13,10 +14,11 @@ import type { SectionBoxProps } from './personal-details';
 
 interface InfoCardContentProps {
   edu: EducationType;
+  targetRole?: string;
   setEdu: (updatedEdu: EducationType) => void;
 }
 
-function InfoCardContent({ edu, setEdu }: InfoCardContentProps) {
+function InfoCardContent({ edu, targetRole, setEdu }: InfoCardContentProps) {
   function updateField<K extends keyof EducationType>(
     key: K,
     value: EducationType[K],
@@ -62,9 +64,25 @@ function InfoCardContent({ edu, setEdu }: InfoCardContentProps) {
         onChange={(e) => updateField('address', e.target.value)}
       />
       <div className="sm:col-span-2">
-        <span className="mb-1.5 block text-[13px] font-semibold text-tertiary">
-          Description
-        </span>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="text-[13px] font-semibold text-tertiary">
+            Description
+          </span>
+          <InlineAiImproveButton
+            section="education"
+            itemLabel={
+              [edu.degree, edu.school].filter(Boolean).join(' · ') ||
+              'Education'
+            }
+            value={edu.description}
+            context={{
+              degree: edu.degree,
+              school: edu.school,
+              targetRole,
+            }}
+            onApply={(next) => updateField('description', next)}
+          />
+        </div>
         <RichTextEditor
           initialValue={edu.description}
           updateFn={(content) => updateField('description', content)}
@@ -82,6 +100,9 @@ export default function Education({
   onOpenChange,
 }: SectionBoxProps) {
   const education = useCvEditorStore((state) => state.cv?.education) ?? [];
+  const targetRole =
+    useCvEditorStore((state) => state.cv?.personalDetails?.jobTitle) ||
+    undefined;
   const updateCvField = useCvEditorStore((state) => state.updateCvField);
 
   function setEducation(newEducation: EducationType[]) {
@@ -121,6 +142,7 @@ export default function Education({
         >
           <InfoCardContent
             edu={edu}
+            targetRole={targetRole}
             setEdu={(updatedEdu) =>
               setEducation(
                 education.map((item) =>

@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   deserializeRichText,
   RICH_TEXT_PREFIX,
+  richTextToPlainLines,
   richTextToTypst,
   serializeRichText,
   stripRichText,
@@ -87,4 +88,33 @@ test('stripRichText returns normalized plain text for plain and rich inputs', ()
   assert.equal(stripRichText('Plain   text'), 'Plain text');
   assert.equal(stripRichText(''), '');
   assert.equal(stripRichText(null), '');
+});
+
+test('richTextToPlainLines preserves newlines and bullet structure while stripping rich marks', () => {
+  const richBullets = serializeRichText([
+    {
+      type: 'paragraph',
+      children: [
+        { text: '- Built ' },
+        { text: 'distributed API', bold: true },
+        { text: ' in ' },
+        { text: 'Go', italic: true },
+      ],
+    },
+    {
+      type: 'paragraph',
+      children: [
+        { text: '- Reduced latency by ' },
+        { text: '42%', underline: true },
+      ],
+    },
+  ]);
+
+  assert.equal(
+    richTextToPlainLines(richBullets),
+    '- Built distributed API in Go\n- Reduced latency by 42%',
+  );
+  assert.equal(richTextToPlainLines('Line one\nLine two'), 'Line one\nLine two');
+  assert.equal(richTextToPlainLines(''), '');
+  assert.equal(richTextToPlainLines(null), '');
 });
