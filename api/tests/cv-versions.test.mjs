@@ -16,6 +16,7 @@ const {
   MAX_AUTO_VERSIONS,
   buildCvSnapshot,
   snapshotsEqual,
+  summarizeSnapshotChanges,
 } = require('../dist/cv-builder/services/cv-version.service.js');
 const { CvController } = require('../dist/cv-builder/controllers/cv-controller.js');
 
@@ -221,10 +222,13 @@ test('CreateCvVersionDto validates label length and allowed sources, and CVVersi
   assert.ok(indexes.some((idx) => idx.cvId === 1 && idx.userId === 1 && idx.versionNumber === -1));
 });
 
-test('CvVersionService.createVersion increments versionNumber, strips _id, and prunes non-manual beyond 30 while preserving manual', async () => {
+test('CvVersionService.createVersion increments versionNumber, strips _id, and prunes non-manual beyond 40 while preserving manual', async () => {
   const userId = new Types.ObjectId('6970e7f360ca813431fafb01');
   const cvId = new Types.ObjectId('6970e7f360ca813431fafb10');
   const templateId = new Types.ObjectId('6970e7f360ca813431fafbcb');
+
+  assert.equal(MAX_AUTO_VERSIONS, 40);
+  assert.equal(AUTO_SNAPSHOT_INTERVAL_MS, 60_000);
 
   const { versionService, versions } = makeVersionHarness({
     existingTemplateIds: [templateId],
@@ -256,8 +260,8 @@ test('CvVersionService.createVersion increments versionNumber, strips _id, and p
   assert.equal(manual1.snapshot.style._id, undefined);
   assert.equal(manual1.snapshot.style.accentColor, '#0B2878');
 
-  // Create 32 non-manual versions + 1 more manual checkpoint
-  for (let i = 0; i < 32; i += 1) {
+  // Create 42 non-manual versions + 1 more manual checkpoint
+  for (let i = 0; i < 42; i += 1) {
     await versionService.createVersion(cvId, userId, {
       source: i % 2 === 0 ? 'auto' : 'ai-before-apply',
     });
@@ -267,16 +271,56 @@ test('CvVersionService.createVersion increments versionNumber, strips _id, and p
     source: 'manual',
   });
 
-  assert.equal(manual2.versionNumber, 34);
+  assert.equal(manual2.versionNumber, 44);
   const manualCount = versions.filter((v) => v.source === 'manual').length;
   const nonManualCount = versions.filter((v) => v.source !== 'manual').length;
   assert.equal(manualCount, 2);
   assert.equal(nonManualCount, MAX_AUTO_VERSIONS);
   assert.ok(versions.some((v) => v.versionNumber === 1 && v.source === 'manual'));
-  assert.ok(versions.some((v) => v.versionNumber === 34 && v.source === 'manual'));
+  assert.ok(versions.some((v) => v.versionNumber === 44 && v.source === 'manual'));
 });
 
-test('CvVersionService.maybeCreateAutoSnapshot debounces 5-minute window and skips unchanged snapshots', async () => {
+test('summarizeSnapshotChanges produces concise auto-generated change labels', () => {
+  const base = {
+    templateId: '6970e7f360ca813431fafbcb',
+    title: 'CV',
+    description: '',
+    personalDetails: { firstName: 'Ada' },
+    professionalSummary: { summary: 'Intro' },
+    education: [],
+    workExperience: [],
+    socialLinks: [],
+    skills: [],
+    projects: [],
+    customSections: [],
+  };
+
+  assert.equal(summarizeSnapshotChanges(base, { ...base }), 'Auto-save');
+  assert.equal(
+    summarizeSnapshotChanges(base, { ...base, title: 'Updated CV' }),
+    'Updated Details',
+  );
+  assert.equal(
+    summarizeSnapshotChanges(base, {
+      ...base,
+      professionalSummary: { summary: 'New intro' },
+      skills: [{ skill: 'Typst', description: '' }],
+    }),
+    'Updated Summary, Skills',
+  );
+  assert.equal(
+    summarizeSnapshotChanges(base, {
+      ...base,
+      title: 'New CV',
+      professionalSummary: { summary: 'New intro' },
+      skills: [{ skill: 'Typst', description: '' }],
+      style: { accentColor: '#0F766E' },
+    }),
+    'Updated Details, Summary +2 more',
+  );
+});
+
+test('CvVersionService.maybeCreateAutoSnapshot debounces 1-minute window, skips unchanged snapshots, and assigns smart labels', async () => {
   const userId = new Types.ObjectId('6970e7f360ca813431fafb01');
   const cvId = new Types.ObjectId('6970e7f360ca813431fafb10');
   const templateId = new Types.ObjectId('6970e7f360ca813431fafbcb');
@@ -305,8 +349,9 @@ test('CvVersionService.maybeCreateAutoSnapshot debounces 5-minute window and ski
   assert.ok(first);
   assert.equal(first.source, 'auto');
   assert.equal(first.versionNumber, 1);
+  assert.equal(first.label, 'Original version');
 
-  // Within 5-minute window: skipped even if content changed
+  // Within 1-minute window: skipped even if content changed
   harness.setCv({ ...harness.getCv(), title: 'v2' });
   const withinWindow = await harness.versionService.maybeCreateAutoSnapshot(
     cvId,
@@ -315,7 +360,7 @@ test('CvVersionService.maybeCreateAutoSnapshot debounces 5-minute window and ski
   );
   assert.equal(withinWindow, null);
 
-  // Revert back to original content, advance past 5 min: skipped because snapshot is equal
+  // Revert back to original content, advance past 1 min: skipped because snapshot is equal
   harness.setCv({ ...harness.getCv(), title: 'v1' });
   assert.equal(
     snapshotsEqual(first.snapshot, buildCvSnapshot(harness.getCv())),
@@ -328,7 +373,7 @@ test('CvVersionService.maybeCreateAutoSnapshot debounces 5-minute window and ski
   );
   assert.equal(unchangedAfterWindow, null);
 
-  // Change content after 5 min: saves new auto snapshot
+  // Change content after 1 min: saves new auto snapshot with smart label
   harness.setCv({ ...harness.getCv(), title: 'v3 changed' });
   const savedAfterChange = await harness.versionService.maybeCreateAutoSnapshot(
     cvId,
@@ -337,6 +382,7 @@ test('CvVersionService.maybeCreateAutoSnapshot debounces 5-minute window and ski
   );
   assert.ok(savedAfterChange);
   assert.equal(savedAfterChange.versionNumber, 2);
+  assert.equal(savedAfterChange.label, 'Updated Details');
   assert.equal(savedAfterChange.snapshot.title, 'v3 changed');
 });
 

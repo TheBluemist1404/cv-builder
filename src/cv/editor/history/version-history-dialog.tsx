@@ -1,15 +1,8 @@
-import { History, Loader2, RotateCcw, Save, Trash2 } from 'lucide-react';
-import {
-  useEffect,
-  useMemo,
-  useState,
-  type FormEvent,
-  type RefObject,
-} from 'react';
+import { History, RotateCcw, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { toast } from 'react-toastify';
 
 import {
-  useCreateCvVersion,
   useDeleteCvVersion,
   useGetCvVersions,
   useRestoreCvVersion,
@@ -24,7 +17,6 @@ export interface VersionHistoryDialogProps {
   open: boolean;
   cvId: string;
   returnFocusTo?: RefObject<HTMLElement | null>;
-  onFlushSave?: () => Promise<void> | void;
   onClose: () => void;
 }
 
@@ -79,14 +71,11 @@ export default function VersionHistoryDialog({
   open,
   cvId,
   returnFocusTo,
-  onFlushSave,
   onClose,
 }: VersionHistoryDialogProps) {
   const cv = useCvEditorStore((state) => state.cv);
-  const isDirty = useCvEditorStore((state) => state.isDirty);
   const replaceCv = useCvEditorStore((state) => state.replaceCv);
 
-  const [label, setLabel] = useState('');
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
     null,
   );
@@ -101,7 +90,6 @@ export default function VersionHistoryDialog({
     isError,
     refetch,
   } = useGetCvVersions(cvId, open);
-  const createVersionMutation = useCreateCvVersion();
   const restoreVersionMutation = useRestoreCvVersion();
   const deleteVersionMutation = useDeleteCvVersion();
 
@@ -109,9 +97,7 @@ export default function VersionHistoryDialog({
     if (!open) {
       setRestoreTarget(null);
       setDeleteTarget(null);
-      return;
     }
-    setLabel('');
   }, [open]);
 
   useEffect(() => {
@@ -136,30 +122,7 @@ export default function VersionHistoryDialog({
   }, [cv, selectedVersion]);
 
   const isActionPending =
-    createVersionMutation.isPending ||
-    restoreVersionMutation.isPending ||
-    deleteVersionMutation.isPending;
-
-  async function handleSaveCheckpoint(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!cvId || isActionPending) return;
-
-    try {
-      if (isDirty && onFlushSave) {
-        await onFlushSave();
-      }
-      const created = await createVersionMutation.mutateAsync({
-        cvId,
-        label: label.trim() || undefined,
-        source: 'manual',
-      });
-      setLabel('');
-      setSelectedVersionId(created.id);
-      toast.success('Saved version checkpoint');
-    } catch {
-      toast.error('Failed to save version checkpoint. Please try again.');
-    }
-  }
+    restoreVersionMutation.isPending || deleteVersionMutation.isPending;
 
   async function handleConfirmRestore() {
     if (!cvId || !restoreTarget) return;
@@ -198,41 +161,12 @@ export default function VersionHistoryDialog({
         open={open}
         onClose={onClose}
         title="Version history"
-        description="Save checkpoints and restore earlier versions of this CV."
+        description="Automatic snapshots of your CV as you edit. Pick any version to inspect changes or restore."
         size="2xl"
         disableClose={isActionPending}
         returnFocusTo={returnFocusTo}
       >
-        <div className="space-y-4">
-          {/* Top save bar */}
-          <form
-            onSubmit={(event) => void handleSaveCheckpoint(event)}
-            className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-ground p-2.5"
-          >
-            <input
-              type="text"
-              maxLength={120}
-              value={label}
-              disabled={isActionPending}
-              onChange={(event) => setLabel(event.target.value)}
-              placeholder="Checkpoint label (optional), e.g. Before tailoring"
-              aria-label="Checkpoint label"
-              className="h-9 min-w-[200px] flex-1 rounded-md border border-line-strong bg-white px-3 text-sm text-default-text placeholder:text-placeholder transition-colors duration-150 ease-out hover:border-primary-light focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-lighter/45 disabled:bg-ground"
-            />
-            <button
-              type="submit"
-              disabled={!cvId || isActionPending}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-white transition-colors duration-150 ease-out hover:bg-primary-hover active:bg-primary-darken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-btn-disabled disabled:text-tertiary"
-            >
-              {createVersionMutation.isPending ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Save className="size-4" aria-hidden="true" />
-              )}
-              <span>Save version</span>
-            </button>
-          </form>
-
+        <div>
           {/* 2-column body */}
           {isPending ? (
             <div className="flex min-h-[260px] items-center justify-center rounded-lg border border-line bg-white">
@@ -258,7 +192,7 @@ export default function VersionHistoryDialog({
                 aria-hidden="true"
               />
               <p className="mt-2.5 max-w-md text-sm text-tertiary">
-                No versions saved yet. Save a checkpoint or edit your CV to start recording history.
+                History records automatically as you edit this CV.
               </p>
             </div>
           ) : (
@@ -267,7 +201,7 @@ export default function VersionHistoryDialog({
               <div
                 role="listbox"
                 aria-label="Saved versions"
-                className="max-h-[380px] space-y-1.5 overflow-y-auto pr-1"
+                className="max-h-[440px] space-y-1.5 overflow-y-auto pr-1"
               >
                 {versions.map((version) => {
                   const isSelected = selectedVersion?.id === version.id;
@@ -324,7 +258,7 @@ export default function VersionHistoryDialog({
               </div>
 
               {/* Right column: Diff & restore preview */}
-              <div className="max-h-[380px] overflow-y-auto rounded-lg border border-line bg-white pr-1">
+              <div className="max-h-[440px] overflow-y-auto rounded-lg border border-line bg-white pr-1">
                 {selectedVersion && (
                   <>
                     <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-line bg-white px-4 py-3">

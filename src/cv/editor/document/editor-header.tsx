@@ -10,7 +10,6 @@ import VersionHistoryDialog from '../history/version-history-dialog';
 interface EditorHeaderProps {
   pdfUrl: string;
   onRetrySave?: () => void;
-  onFlushSave?: () => Promise<void> | void;
 }
 
 export function sanitizeCvTitle(raw: string): string {
@@ -20,7 +19,6 @@ export function sanitizeCvTitle(raw: string): string {
 export default function EditorHeader({
   pdfUrl,
   onRetrySave,
-  onFlushSave,
 }: EditorHeaderProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const detailsTriggerRef = useRef<HTMLButtonElement>(null);
@@ -247,7 +245,6 @@ export default function EditorHeader({
         open={historyOpen}
         cvId={cvId}
         returnFocusTo={historyTriggerRef}
-        onFlushSave={onFlushSave}
         onClose={() => setHistoryOpen(false)}
       />
     </header>

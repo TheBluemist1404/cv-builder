@@ -13,8 +13,8 @@ import {
 import { cloneCvContents, CvService } from './cv.service';
 
 export const MAX_LIST_VERSIONS = 50;
-export const MAX_AUTO_VERSIONS = 30;
-export const AUTO_SNAPSHOT_INTERVAL_MS = 5 * 60 * 1000;
+export const MAX_AUTO_VERSIONS = 40;
+export const AUTO_SNAPSHOT_INTERVAL_MS = 60 * 1000;
 
 export function buildCvSnapshot(cv: CvDocument): CvVersionSnapshot {
   const contents = cloneCvContents(cv);
@@ -52,8 +52,48 @@ function stableSortValue(value: unknown): unknown {
   return value;
 }
 
+function stableJson(value: unknown): string {
+  return JSON.stringify(stableSortValue(value));
+}
+
 export function snapshotsEqual(a: CvVersionSnapshot, b: CvVersionSnapshot): boolean {
-  return JSON.stringify(stableSortValue(a)) === JSON.stringify(stableSortValue(b));
+  return stableJson(a) === stableJson(b);
+}
+
+export function summarizeSnapshotChanges(
+  prev: CvVersionSnapshot,
+  next: CvVersionSnapshot,
+): string {
+  const checks: Array<[string, unknown, unknown]> = [
+    [
+      'Details',
+      [prev.title, prev.description, prev.personalDetails],
+      [next.title, next.description, next.personalDetails],
+    ],
+    ['Summary', prev.professionalSummary, next.professionalSummary],
+    ['Work experience', prev.workExperience, next.workExperience],
+    ['Education', prev.education, next.education],
+    ['Links', prev.socialLinks, next.socialLinks],
+    ['Skills', prev.skills, next.skills],
+    ['Projects', prev.projects, next.projects],
+    ['Custom sections', prev.customSections, next.customSections],
+    [
+      'Template & style',
+      [prev.templateId, prev.style ?? {}],
+      [next.templateId, next.style ?? {}],
+    ],
+  ];
+
+  const changed: string[] = [];
+  for (const [label, prevVal, nextVal] of checks) {
+    if (stableJson(prevVal) !== stableJson(nextVal)) {
+      changed.push(label);
+    }
+  }
+
+  if (changed.length === 0) return 'Auto-save';
+  if (changed.length <= 2) return `Updated ${changed.join(', ')}`;
+  return `Updated ${changed[0]}, ${changed[1]} +${changed.length - 2} more`;
 }
 
 @Injectable()
@@ -150,13 +190,19 @@ export class CvVersionService {
 
     const currentSnapshot = buildCvSnapshot(cv);
     if (!latest) {
-      return this.createVersionForCv(cv, userId, { source: 'auto', label: '' });
+      return this.createVersionForCv(cv, userId, {
+        source: 'auto',
+        label: 'Original version',
+      });
     }
 
     const latestCreatedAtMs = latest.createdAt ? new Date(latest.createdAt).getTime() : 0;
     const intervalElapsed = nowMs - latestCreatedAtMs >= AUTO_SNAPSHOT_INTERVAL_MS;
     if (intervalElapsed && !snapshotsEqual(latest.snapshot, currentSnapshot)) {
-      return this.createVersionForCv(cv, userId, { source: 'auto', label: '' });
+      return this.createVersionForCv(cv, userId, {
+        source: 'auto',
+        label: summarizeSnapshotChanges(latest.snapshot, currentSnapshot),
+      });
     }
 
     return null;
