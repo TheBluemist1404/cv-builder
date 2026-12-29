@@ -10,6 +10,7 @@ const templates = [
     name: 'Technical Precision',
     category: 'Tech / ATS-friendly',
     tags: ['ats', 'simple'],
+    supportsPhoto: false,
     description:
       'A clean, compact CV for software engineering, data, DevOps, cybersecurity, and other technical roles.',
   },
@@ -18,6 +19,7 @@ const templates = [
     name: 'Modern Professional',
     category: 'Modern / General professional',
     tags: ['modern'],
+    supportsPhoto: true,
     description:
       'A polished color-accented CV for product, operations, marketing, consulting, and cross-functional roles.',
   },
@@ -26,6 +28,7 @@ const templates = [
     name: 'Creative Sidebar',
     category: 'Designer / Creative',
     tags: ['creative'],
+    supportsPhoto: true,
     description:
       'An expressive sidebar CV for UI/UX, graphic design, brand, content, and creative portfolio roles.',
   },
@@ -34,6 +37,7 @@ const templates = [
     name: 'Executive Classic',
     category: 'Executive / Corporate',
     tags: ['simple'],
+    supportsPhoto: false,
     description:
       'A refined, traditional CV for leadership, finance, legal, sales leadership, and senior management.',
   },
@@ -42,6 +46,7 @@ const templates = [
     name: 'Academic Research',
     category: 'Academic / Research',
     tags: ['ats', 'simple'],
+    supportsPhoto: false,
     description:
       'A conservative academic CV for research, teaching, science, graduate applications, and technical academia.',
   },
@@ -50,6 +55,7 @@ const templates = [
     name: 'Harvard Resume',
     category: 'Classic / ATS-friendly',
     tags: ['ats', 'simple'],
+    supportsPhoto: false,
     description:
       'A classic Harvard-style single-column CV with centered contact header, ruled section dividers, and clear chronological hierarchy built for ATS readability.',
   },
@@ -65,6 +71,7 @@ const payloads = templates.map((metadata) => {
     name: metadata.name,
     description: `[Category: ${metadata.category}] ${metadata.description}`,
     tags: metadata.tags,
+    supportsPhoto: metadata.supportsPhoto,
     template,
   };
 });
@@ -102,6 +109,8 @@ if (
   jsonlDocuments.some(
     (document, index) =>
       document.template !== payloads[index].template ||
+      document.supportsPhoto !== payloads[index].supportsPhoto ||
+      typeof document.supportsPhoto !== 'boolean' ||
       !Array.isArray(document.tags) ||
       document.tags.length === 0 ||
       document.tags.some((tag) => !landingPageTags.has(tag)),

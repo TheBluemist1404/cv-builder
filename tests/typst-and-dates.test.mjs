@@ -187,7 +187,7 @@ test('templates preserve default style when unset and apply safe style overrides
   assert.ok(harvardDefaultFromEmpty.includes('#let accent = black;'));
   assert.ok(harvardDefaultFromEmpty.includes('fill: accent'));
   assert.ok(
-    harvardDefaultFromEmpty.includes('stroke: (paint: accent, thickness: 0.5pt)'),
+    harvardDefaultFromEmpty.includes('stroke: (bottom: 0.55pt + accent)'),
   );
 
   const harvardCustom = compileHarvard({ ...baseCv, style: customStyle });

@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   ArrowLeft,
+  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -46,6 +47,7 @@ interface TemplateChoice {
   id: string;
   name: string;
   tags?: string[];
+  supportsPhoto?: boolean;
   thumbnailKey?: string;
 }
 
@@ -76,6 +78,7 @@ function toTemplateChoice(item: TemplateType): TemplateChoice {
     id: item.id,
     name: item.name,
     tags: item.tags,
+    supportsPhoto: item.supportsPhoto,
     thumbnailKey: item.thumbnailKey,
   };
 }
@@ -195,13 +198,15 @@ export default function CreateCvDialog({
     if (!matched) return;
     if (
       matched.thumbnailKey !== selectedTemplate.thumbnailKey ||
-      matched.name !== selectedTemplate.name
+      matched.name !== selectedTemplate.name ||
+      Boolean(matched.supportsPhoto) !== Boolean(selectedTemplate.supportsPhoto)
     ) {
       setSelectedTemplate(toTemplateChoice(matched));
     }
   }, [
     selectedTemplate.id,
     selectedTemplate.name,
+    selectedTemplate.supportsPhoto,
     selectedTemplate.thumbnailKey,
     templatesResponse?.items,
   ]);
@@ -502,6 +507,12 @@ export default function CreateCvDialog({
                             Default
                           </span>
                         )}
+                        {template.supportsPhoto && (
+                          <span className="inline-flex items-center gap-1 rounded border border-primary/25 bg-primary-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
+                            <Camera className="size-2.5" aria-hidden="true" />
+                            <span>Photo</span>
+                          </span>
+                        )}
                         {primaryTag && (
                           <span className="inline-flex items-center rounded border border-line bg-ground px-1.5 py-0.5 font-mono text-[10px] text-tertiary">
                             {formatTagLabel(primaryTag)}
@@ -617,6 +628,12 @@ export default function CreateCvDialog({
                   {isDefaultSelected && (
                     <span className="inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
                       Default
+                    </span>
+                  )}
+                  {selectedTemplate.supportsPhoto && (
+                    <span className="inline-flex items-center gap-1 rounded border border-primary/25 bg-primary-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
+                      <Camera className="size-2.5" aria-hidden="true" />
+                      <span>Photo</span>
                     </span>
                   )}
                   {(selectedTemplate.tags ?? []).slice(0, 2).map((tag) => (

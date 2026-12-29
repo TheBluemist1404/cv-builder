@@ -1,5 +1,7 @@
 import templatePreview from '/images/cv-builder/landing-page/preview.png';
 
+import { Camera } from 'lucide-react';
+
 import { useGetCvTemplateThumbnail } from '@/hooks/cv-builder';
 
 interface EditorTemplateProps {
@@ -7,6 +9,7 @@ interface EditorTemplateProps {
   thumbnailKey?: string;
   name: string;
   description?: string;
+  supportsPhoto?: boolean;
   isSelected?: boolean;
   onSelect?: () => void;
 }
@@ -16,6 +19,7 @@ export default function EditorTemplate({
   thumbnailKey,
   name,
   description,
+  supportsPhoto = false,
   isSelected = false,
   onSelect,
 }: EditorTemplateProps) {
@@ -44,9 +48,17 @@ export default function EditorTemplate({
           className="h-full w-full object-cover object-top"
         />
       </div>
-      <span className="mt-2 block line-clamp-2 text-[13px] font-semibold leading-snug text-primary">
-        {name}
-      </span>
+      <div className="mt-2 flex items-start justify-between gap-1.5">
+        <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-primary">
+          {name}
+        </span>
+        {supportsPhoto && (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-primary/25 bg-primary-white px-2 py-0.5 text-[11px] font-medium text-primary">
+            <Camera className="size-3" aria-hidden="true" />
+            <span>Photo</span>
+          </span>
+        )}
+      </div>
       <span className="mt-0.5 block line-clamp-2 text-xs leading-[17px] text-tertiary">
         {cleanDescription || 'Clean A4 CV template.'}
       </span>

@@ -138,7 +138,12 @@ export class CvTemplateService {
   }
 
   async createTemplates(templates: CreateCVTemplateInput[]): Promise<CVTemplateDocument[]> {
-    return this.cvTemplateModel.insertMany(templates);
+    return this.cvTemplateModel.insertMany(
+      templates.map((template) => ({
+        ...template,
+        supportsPhoto: template.supportsPhoto ?? false,
+      })),
+    );
   }
 
   async updateTemplateById(id: Types.ObjectId, update: UpdateCVTemplateInput): Promise<CVTemplateDocument> {

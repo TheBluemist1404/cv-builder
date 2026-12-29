@@ -1,6 +1,6 @@
 import previewImage from '/images/cv-builder/landing-page/preview.png';
 
-import { Trash2 } from 'lucide-react';
+import { Camera, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { ConfirmDialog } from '@/ui';
@@ -11,6 +11,7 @@ interface MyTemplateProps {
   thumbnailKey?: string;
   name?: string;
   description?: string;
+  supportsPhoto?: boolean;
   handleUseTemplate: () => void;
   handleDeleteSavedTemplate: () => Promise<void> | void;
 }
@@ -20,6 +21,7 @@ export default function MyTemplate({
   thumbnailKey,
   name,
   description,
+  supportsPhoto = false,
   handleUseTemplate,
   handleDeleteSavedTemplate,
 }: MyTemplateProps) {
@@ -68,6 +70,14 @@ export default function MyTemplate({
         <p className="line-clamp-2 min-h-[36px] text-[13px] leading-[18px] text-tertiary">
           {cleanDescription || 'Saved template from gallery.'}
         </p>
+        {supportsPhoto && (
+          <div className="pt-0.5">
+            <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary-white px-2 py-0.5 text-[11px] font-medium text-primary">
+              <Camera className="size-3" aria-hidden="true" />
+              <span>Photo</span>
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="-mx-2.5 -mb-2.5 mt-auto flex gap-1.5 border-t border-line px-2.5 pt-2 pb-2.5">

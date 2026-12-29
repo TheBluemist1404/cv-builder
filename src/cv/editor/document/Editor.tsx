@@ -1,7 +1,7 @@
 import templatePreview from '/images/cv-builder/landing-page/preview.png';
 
 import { Link, useParams } from '@tanstack/react-router';
-import { Check } from 'lucide-react';
+import { Camera, Check } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useDebounceCallback } from 'usehooks-ts';
@@ -59,10 +59,18 @@ function CurrentTemplatePanel({ template }: { template: TemplateType }) {
       </div>
 
       <div className="min-w-0">
-        <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-white">
-          <Check className="size-3" aria-hidden="true" />
-          <span>In use</span>
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-white">
+            <Check className="size-3" aria-hidden="true" />
+            <span>In use</span>
+          </span>
+          {template.supportsPhoto && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary-white px-2 py-0.5 text-[11px] font-medium text-primary">
+              <Camera className="size-3" aria-hidden="true" />
+              <span>Photo</span>
+            </span>
+          )}
+        </div>
         <h3 className="mt-2 truncate text-base font-semibold text-primary">
           {template.name}
         </h3>
@@ -493,6 +501,7 @@ export default function Editor() {
                 <PersonalDetails
                   sectionId="section-personal-details"
                   indexNumber="01"
+                  supportsPhoto={Boolean(currentTemplate?.supportsPhoto)}
                   open={Boolean(openSections['personal-details'])}
                   onOpenChange={(next) =>
                     setSectionOpen('personal-details', next)
@@ -614,6 +623,7 @@ export default function Editor() {
                             thumbnailKey={template.thumbnailKey}
                             name={template.name}
                             description={template.description}
+                            supportsPhoto={template.supportsPhoto}
                             isSelected={template.id === activeTemplateId}
                             onSelect={() => handleSelectTemplate(template)}
                           />

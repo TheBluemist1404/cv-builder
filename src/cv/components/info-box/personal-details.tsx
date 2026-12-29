@@ -24,6 +24,7 @@ const ALLOWED_PHOTO_TYPES = new Set([
 export interface SectionBoxProps {
   sectionId?: string;
   indexNumber?: string;
+  supportsPhoto?: boolean;
   open?: boolean;
   onOpenChange?: (nextOpen: boolean) => void;
 }
@@ -31,6 +32,7 @@ export interface SectionBoxProps {
 export default function PersonalDetails({
   sectionId = 'section-personal-details',
   indexNumber = '01',
+  supportsPhoto = false,
   open,
   onOpenChange,
 }: SectionBoxProps) {
@@ -49,7 +51,10 @@ export default function PersonalDetails({
     (state) => state.syncCvServerFields,
   );
 
-  const { data: photoUrl } = useGetCvPhoto(cvId, photoKey);
+  const { data: photoUrl } = useGetCvPhoto(
+    cvId,
+    supportsPhoto ? photoKey : undefined,
+  );
   const uploadPhotoMutation = useUploadCvPhoto();
   const deletePhotoMutation = useDeleteCvPhoto();
 
@@ -165,82 +170,86 @@ export default function PersonalDetails({
         />
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3.5 rounded-lg border-[1.5px] border-dashed border-primary-lighter p-4">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={handleFileChange}
-          className="sr-only"
-          aria-label="Choose profile photo file"
-        />
+      {supportsPhoto && (
+        <>
+          <div className="mt-4 flex flex-wrap items-center gap-3.5 rounded-lg border-[1.5px] border-dashed border-primary-lighter p-4">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleFileChange}
+              className="sr-only"
+              aria-label="Choose profile photo file"
+            />
 
-        {photoKey && photoUrl ? (
-          <img
-            src={photoUrl}
-            alt="Profile photo"
-            className="size-14 shrink-0 rounded-full border border-line object-cover"
-          />
-        ) : (
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary-white text-primary">
-            <User className="size-6" aria-hidden="true" />
-          </span>
-        )}
-
-        <div className="min-w-[190px] flex-1">
-          <p className="text-sm font-semibold text-default-text">
-            Profile photo
-          </p>
-          <p className="mt-0.5 font-mono text-xs leading-relaxed text-tertiary">
-            Displayed in Modern Professional and Creative Sidebar templates.
-          </p>
-        </div>
-
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <button
-            ref={uploadButtonRef}
-            type="button"
-            disabled={!cvId || isPhotoBusy}
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-white px-3.5 text-sm font-medium text-primary transition-colors duration-150 ease-out hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {uploadPhotoMutation.isPending ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            {photoKey && photoUrl ? (
+              <img
+                src={photoUrl}
+                alt="Profile photo"
+                className="size-14 shrink-0 rounded-full border border-line object-cover"
+              />
             ) : (
-              <Upload className="size-4" aria-hidden="true" />
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary-white text-primary">
+                <User className="size-6" aria-hidden="true" />
+              </span>
             )}
-            <span>{photoKey ? 'Change' : 'Upload photo'}</span>
-          </button>
 
-          {photoKey && (
-            <button
-              type="button"
-              disabled={isPhotoBusy}
-              onClick={() => void handleRemovePhoto()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-white px-3 text-sm font-medium text-red transition-colors duration-150 ease-out hover:border-red hover:bg-red/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {deletePhotoMutation.isPending ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Trash2 className="size-4" aria-hidden="true" />
+            <div className="min-w-[190px] flex-1">
+              <p className="text-sm font-semibold text-default-text">
+                Profile photo
+              </p>
+              <p className="mt-0.5 font-mono text-xs leading-relaxed text-tertiary">
+                Shown in this template&apos;s header. Upload a clear square headshot.
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <button
+                ref={uploadButtonRef}
+                type="button"
+                disabled={!cvId || isPhotoBusy}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-white px-3.5 text-sm font-medium text-primary transition-colors duration-150 ease-out hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {uploadPhotoMutation.isPending ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Upload className="size-4" aria-hidden="true" />
+                )}
+                <span>{photoKey ? 'Change' : 'Upload photo'}</span>
+              </button>
+
+              {photoKey && (
+                <button
+                  type="button"
+                  disabled={isPhotoBusy}
+                  onClick={() => void handleRemovePhoto()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-white px-3 text-sm font-medium text-red transition-colors duration-150 ease-out hover:border-red hover:bg-red/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {deletePhotoMutation.isPending ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  )}
+                  <span>Remove</span>
+                </button>
               )}
-              <span>Remove</span>
-            </button>
-          )}
-        </div>
-      </div>
+            </div>
+          </div>
 
-      <PhotoCropDialog
-        open={cropOpen}
-        file={selectedFile}
-        isPending={uploadPhotoMutation.isPending}
-        returnFocusTo={uploadButtonRef}
-        onCancel={() => {
-          setCropOpen(false);
-          setSelectedFile(null);
-        }}
-        onConfirm={handleConfirmCrop}
-      />
+          <PhotoCropDialog
+            open={cropOpen}
+            file={selectedFile}
+            isPending={uploadPhotoMutation.isPending}
+            returnFocusTo={uploadButtonRef}
+            onCancel={() => {
+              setCropOpen(false);
+              setSelectedFile(null);
+            }}
+            onConfirm={handleConfirmCrop}
+          />
+        </>
+      )}
     </InfoBoxWrapper>
   );
 }

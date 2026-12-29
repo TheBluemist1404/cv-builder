@@ -392,6 +392,7 @@ export default function Library() {
                     id={template.id}
                     name={template.name}
                     description={template.description}
+                    supportsPhoto={template.supportsPhoto}
                     thumbnailKey={template.thumbnailKey}
                     handleUseTemplate={() =>
                       handleCreateCvFromTemplate(template.id)

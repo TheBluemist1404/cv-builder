@@ -3,6 +3,7 @@ export interface CvTemplateInterface {
   description: string;
   template: string;
   tags: string[];
+  supportsPhoto?: boolean;
   thumbnailKey?: string;
 }
 

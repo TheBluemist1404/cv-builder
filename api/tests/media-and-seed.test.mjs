@@ -178,9 +178,24 @@ test('Response DTOs expose timestamps/thumbnailKey and omit unexposed savedBy', 
     tplDto.thumbnailKey,
     `cv-template-thumbnails/${templateId.toString()}/thumbnail`,
   );
+  assert.equal(tplDto.supportsPhoto, false);
   assert.equal(tplDto.createdAt?.toISOString(), now.toISOString());
   assert.equal(tplDto.updatedAt?.toISOString(), now.toISOString());
   assert.equal('savedBy' in tplDto, false);
+
+  const photoTplDto = plainToInstance(
+    CvTemplateResponseDto,
+    {
+      _id: templateId,
+      name: 'Modern Professional',
+      description: 'Modern template',
+      template: '#text[Hi]',
+      tags: ['modern'],
+      supportsPhoto: true,
+    },
+    { excludeExtraneousValues: true },
+  );
+  assert.equal(photoTplDto.supportsPhoto, true);
 });
 
 test('MongoDB schemas define required compound indexes', () => {
@@ -227,13 +242,16 @@ test('seedTemplates ingests all 5 thumbnails into storage and sets timestamps', 
     assert.equal(updates.length, SEED_TEMPLATES.length);
 
     for (let i = 0; i < SEED_TEMPLATES.length; i += 1) {
-      const [, id] = SEED_TEMPLATES[i];
+      const [slug, id] = SEED_TEMPLATES[i];
       const { update, options } = updates[i];
       const expectedKey = `cv-template-thumbnails/${id}/thumbnail`;
+      const expectedSupportsPhoto =
+        slug === 'modern-professional' || slug === 'creative-sidebar';
 
       assert.equal(options.upsert, true);
       assert.equal(options.timestamps, false);
       assert.equal(update.$set.thumbnailKey, expectedKey);
+      assert.equal(update.$set.supportsPhoto, expectedSupportsPhoto);
       assert.ok(update.$set.updatedAt instanceof Date);
       assert.ok(update.$setOnInsert.createdAt instanceof Date);
       assert.equal(await storage.exists(expectedKey), true);

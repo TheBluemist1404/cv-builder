@@ -1,26 +1,57 @@
 #set page(paper: "a4", margin: {{#if style}}{{#if style.marginX}}(x: {{style.marginX}}, y: {{style.marginY}}){{else}}(x: 0.65in, y: 0.6in){{/if}}{{else}}(x: 0.65in, y: 0.6in){{/if}});
 #set text(font: "{{#if style}}{{#if style.fontFamily}}{{style.fontFamily}}{{else}}New Computer Modern{{/if}}{{else}}New Computer Modern{{/if}}", size: 9.7pt, fill: rgb("#263238"));
-#set par(justify: true, leading: 0.58em);
+#set par(justify: true, leading: 0.58em, spacing: 0.58em);
+#set list(indent: 0.55em, body-indent: 0.45em, spacing: 0.36em);
 
 #let accent = rgb("{{#if style}}{{#if style.accentColor}}{{style.accentColor}}{{else}}#3454d1{{/if}}{{else}}#3454d1{{/if}}");
 #let pale = rgb("#eef2ff");
 #let muted = rgb("#64748b");
 
+#let section_heading(title) = block(
+  width: 100%,
+  above: 1.3em,
+  below: 0.5em,
+  sticky: true,
+)[
+  #box(fill: pale, inset: (x: 7pt, y: 3pt), radius: 3pt)[
+    #text(size: 10.5pt, weight: "bold", fill: accent)[#title]
+  ]
+]
+
+#let entry_header(rows) = block(
+  width: 100%,
+  above: 0pt,
+  below: 0pt,
+  sticky: true,
+)[
+  #grid(
+    columns: (1fr, auto),
+    column-gutter: 12pt,
+    row-gutter: 2.5pt,
+    align: (left, right),
+    ..rows
+  )
+]
+
 // Modern color-block header
 #let headerBody = [
-  #text(size: 23pt, weight: "bold", fill: white)[
-    {{personalDetails.firstName}} {{personalDetails.lastName}}
+  #set par(justify: false)
+  #set text(hyphenate: false)
+  #block(above: 0pt, below: 0.25em)[
+    #text(size: 23pt, weight: "bold", fill: white)[
+      {{personalDetails.firstName}} {{personalDetails.lastName}}
+    ]
   ]
-  #v(0.05em);
-  #text(size: 11pt, fill: rgb("#e8edff"))[{{personalDetails.jobTitle}}]
-  #v(0.45em);
+  {{#if personalDetails.jobTitle}}
+  #block(above: 0pt, below: 0.35em)[#text(size: 11pt, fill: rgb("#e8edff"))[{{personalDetails.jobTitle}}]]
+  {{/if}}
   #let contactItems = (
     {{#if personalDetails.phoneNumber}}[{{personalDetails.phoneNumber}}],{{/if}}
     {{#if personalDetails.email}}[{{personalDetails.email}}],{{/if}}
     {{#each socialLinks}}{{#if link}}[{{#if label}}{{label}}: {{/if}}{{link}}],{{/if}}{{/each}}
   )
   #if contactItems.len() > 0 [
-    #text(size: 8.5pt, fill: white)[#contactItems.join([  |  ])]
+    #block(above: 0pt, below: 0pt)[#text(size: 8.5pt, fill: white)[#contactItems.join([  |  ])]]
   ]
 ]
 #block(
@@ -28,6 +59,7 @@
   fill: accent,
   inset: (x: 18pt, y: 14pt),
   radius: 5pt,
+  below: 0.25em,
 )[
   {{#if hasPhoto}}
   #grid(
@@ -51,110 +83,132 @@
 ]
 
 {{#if professionalSummary.summary}}
-#v(0.65em);
-#box(fill: pale, inset: (x: 7pt, y: 3pt), radius: 3pt)[
-  #text(size: 10.5pt, weight: "bold", fill: accent)[PROFILE]
+#section_heading[PROFILE]
+#block(width: 100%, above: 0.28em, below: 0.45em)[
+  {{professionalSummary.summary}}
 ]
-#v(0.28em);
-{{professionalSummary.summary}}
 {{/if}}
 
 {{#each workExperience}}
   {{#if @first}}
-  #v(0.65em);
-  #box(fill: pale, inset: (x: 7pt, y: 3pt), radius: 3pt)[
-    #text(size: 10.5pt, weight: "bold", fill: accent)[EXPERIENCE]
+  #section_heading[EXPERIENCE]
+  {{/if}}
+  #block(width: 100%, above: 0pt, below: 0.8em)[
+    #entry_header((
+      [#text(size: 10.2pt, weight: "bold")[{{jobTitle}}]],
+      [#text(fill: muted)[{{#if startDate}}{{startDate}}{{#if endDate}} - {{endDate}}{{/if}}{{else}}{{#if endDate}}{{endDate}}{{/if}}{{/if}}]],
+      {{#if employer}}[#text(fill: accent, weight: "bold")[{{employer}}]], [#text(fill: muted)[{{address}}]],{{else}}{{#if address}}[], [#text(fill: muted)[{{address}}]],{{/if}}{{/if}}
+    ))
+    {{#if description}}
+    #block(width: 100%, above: 0.35em, below: 0pt)[
+      {{description}}
+    ]
+    {{/if}}
   ]
-  #v(0.32em);
-  {{/if}}
-  #grid(
-    columns: (1fr, auto),
-    column-gutter: 12pt,
-    [#text(size: 10.2pt, weight: "bold")[{{jobTitle}}]],
-    [#text(fill: muted)[{{#if startDate}}{{startDate}}{{#if endDate}} - {{endDate}}{{/if}}{{else}}{{#if endDate}}{{endDate}}{{/if}}{{/if}}]],
-  )
-  #grid(
-    columns: (1fr, auto),
-    column-gutter: 12pt,
-    [#text(fill: accent, weight: "bold")[{{employer}}]],
-    [#text(fill: muted)[{{address}}]],
-  )
-  {{#if description}}
-  #v(0.18em);
-  {{description}}
-  {{/if}}
-  #v(0.5em);
 {{/each}}
 
 {{#each projects}}
   {{#if @first}}
-  #v(0.15em);
-  #box(fill: pale, inset: (x: 7pt, y: 3pt), radius: 3pt)[
-    #text(size: 10.5pt, weight: "bold", fill: accent)[PROJECTS]
+  #section_heading[PROJECTS]
+  {{/if}}
+  #block(width: 100%, above: 0pt, below: 0.8em)[
+    #entry_header((
+      [#text(weight: "bold")[{{projectName}}{{#if builtAt}}  |  {{builtAt}}{{/if}}]],
+      [#text(fill: muted)[{{#if startDate}}{{startDate}}{{#if endDate}} - {{endDate}}{{/if}}{{else}}{{#if endDate}}{{endDate}}{{/if}}{{/if}}]],
+    ))
+    {{#if description}}
+    #block(width: 100%, above: 0.35em, below: 0pt)[
+      {{description}}
+    ]
+    {{/if}}
   ]
-  #v(0.32em);
-  {{/if}}
-  #grid(
-    columns: (1fr, auto),
-    column-gutter: 12pt,
-    [#text(weight: "bold")[{{projectName}}{{#if builtAt}}  |  {{builtAt}}{{/if}}]],
-    [{{#if startDate}}#text(fill: muted)[{{startDate}}{{#if endDate}} - {{endDate}}{{/if}}]{{else}}{{#if endDate}}#text(fill: muted)[{{endDate}}]{{/if}}{{/if}}],
-  )
-  {{#if description}}
-  #v(0.15em);
-  {{description}}
-  {{/if}}
-  #v(0.45em);
 {{/each}}
 
-#grid(
-  columns: (1fr, 1fr),
-  column-gutter: 18pt,
-  [
+{{#if education}}
+  {{#if skills}}
+    #grid(
+      columns: (1fr, 1fr),
+      column-gutter: 18pt,
+      [
+        #set par(justify: false)
+        #set text(hyphenate: false)
+        {{#each education}}
+          {{#if @first}}
+          #section_heading[EDUCATION]
+          {{/if}}
+          #block(width: 100%, above: 0pt, below: 0.8em)[
+            {{#if degree}}#text(weight: "bold")[{{degree}}]{{#if school}} \ {{/if}}{{/if}}{{#if school}}{{school}}{{/if}}
+            {{#if startDate}}
+            \ #text(size: 8.5pt, fill: muted)[{{startDate}}{{#if endDate}} - {{endDate}}{{/if}}{{#if address}}  |  {{address}}{{/if}}]
+            {{else}}
+            {{#if endDate}}
+            \ #text(size: 8.5pt, fill: muted)[{{endDate}}{{#if address}}  |  {{address}}{{/if}}]
+            {{else}}
+            {{#if address}}
+            \ #text(size: 8.5pt, fill: muted)[{{address}}]
+            {{/if}}
+            {{/if}}
+            {{/if}}
+            {{#if description}}
+            #block(width: 100%, above: 0.35em, below: 0pt)[
+              {{description}}
+            ]
+            {{/if}}
+          ]
+        {{/each}}
+      ],
+      [
+        #set par(justify: false)
+        #set text(hyphenate: false)
+        {{#each skills}}
+          {{#if @first}}
+          #section_heading[SKILLS]
+          {{/if}}
+          #block(width: 100%, above: 0pt, below: 0.32em)[
+            #text(weight: "bold")[{{skill}}]{{#if description}} \ {{description}}{{/if}}
+          ]
+        {{/each}}
+      ],
+    )
+  {{else}}
     {{#each education}}
       {{#if @first}}
-      #v(0.15em);
-      #box(fill: pale, inset: (x: 7pt, y: 3pt), radius: 3pt)[
-        #text(size: 10.5pt, weight: "bold", fill: accent)[EDUCATION]
+      #section_heading[EDUCATION]
+      {{/if}}
+      #block(width: 100%, above: 0pt, below: 0.8em)[
+        #entry_header((
+          [#text(weight: "bold")[{{degree}}]],
+          [#text(fill: muted)[{{#if startDate}}{{startDate}}{{#if endDate}} - {{endDate}}{{/if}}{{else}}{{#if endDate}}{{endDate}}{{/if}}{{/if}}]],
+          {{#if school}}[{{school}}], [#text(fill: muted)[{{address}}]],{{else}}{{#if address}}[], [#text(fill: muted)[{{address}}]],{{/if}}{{/if}}
+        ))
+        {{#if description}}
+        #block(width: 100%, above: 0.35em, below: 0pt)[
+          {{description}}
+        ]
+        {{/if}}
       ]
-      #v(0.32em);
-      {{/if}}
-      #text(weight: "bold")[{{degree}}] \
-      {{school}} \
-      #text(size: 8.5pt, fill: muted)[{{#if startDate}}{{startDate}}{{#if endDate}} - {{endDate}}{{/if}}{{else}}{{#if endDate}}{{endDate}}{{/if}}{{/if}}{{#if address}}{{#if startDate}}  |  {{else}}{{#if endDate}}  |  {{/if}}{{/if}}{{address}}{{/if}}]
-      {{#if description}}
-      #v(0.12em);
-      {{description}}
-      {{/if}}
-      #v(0.4em);
     {{/each}}
-  ],
-  [
+  {{/if}}
+{{else}}
+  {{#if skills}}
     {{#each skills}}
       {{#if @first}}
-      #v(0.15em);
-      #box(fill: pale, inset: (x: 7pt, y: 3pt), radius: 3pt)[
-        #text(size: 10.5pt, weight: "bold", fill: accent)[SKILLS]
-      ]
-      #v(0.32em);
+      #section_heading[SKILLS]
       {{/if}}
-      #text(weight: "bold")[{{skill}}] \
-      {{description}}
-      #v(0.28em);
+      #block(width: 100%, above: 0pt, below: 0.32em)[
+        #text(weight: "bold")[{{skill}}:] {{description}}
+      ]
     {{/each}}
-  ],
-)
+  {{/if}}
+{{/if}}
 
 {{#each customSections}}
   {{#if sectionTitle}}
-  #v(0.6em);
-  #box(fill: pale, inset: (x: 7pt, y: 3pt), radius: 3pt)[
-    #text(size: 10.5pt, weight: "bold", fill: accent)[{{sectionTitle}}]
-  ]
-  #v(0.28em);
+  #section_heading[{{sectionTitle}}]
   {{/if}}
   {{#if sectionContent}}
-  {{sectionContent}}
-  #v(0.45em);
+  #block(width: 100%, above: 0pt, below: 0.8em)[
+    {{sectionContent}}
+  ]
   {{/if}}
 {{/each}}

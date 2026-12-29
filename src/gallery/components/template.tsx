@@ -1,7 +1,7 @@
 import previewImage from '/images/cv-builder/landing-page/preview.png';
 
 import { useNavigate } from '@tanstack/react-router';
-import { Check, Loader2, Plus } from 'lucide-react';
+import { Camera, Check, Loader2, Plus } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 import {
@@ -17,6 +17,7 @@ interface TemplateProps {
   name: string;
   description?: string;
   tags?: string[];
+  supportsPhoto?: boolean;
   isSaved?: boolean;
 }
 
@@ -27,6 +28,7 @@ export default function Template({
   name,
   description,
   tags = [],
+  supportsPhoto = false,
   isSaved = false,
 }: TemplateProps) {
   const navigate = useNavigate();
@@ -85,8 +87,14 @@ export default function Template({
           {cleanDescription || 'Clean A4 CV template.'}
         </p>
 
-        {tags.length > 0 && (
-          <div className="flex flex-wrap gap-1 pt-0.5">
+        {(tags.length > 0 || supportsPhoto) && (
+          <div className="flex flex-wrap items-center gap-1 pt-0.5">
+            {supportsPhoto && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary-white px-2 py-0.5 text-[11px] font-medium text-primary">
+                <Camera className="size-3" aria-hidden="true" />
+                <span>Photo</span>
+              </span>
+            )}
             {tags.slice(0, 3).map((tag) => (
               <span
                 key={tag}

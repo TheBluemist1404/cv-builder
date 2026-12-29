@@ -93,6 +93,7 @@ export type TemplateType = {
   description: string;
   template: string;
   tags: string[];
+  supportsPhoto?: boolean;
   thumbnailKey?: string;
   createdAt?: string;
   updatedAt?: string;

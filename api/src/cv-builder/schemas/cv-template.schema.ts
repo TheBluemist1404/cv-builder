@@ -22,6 +22,9 @@ export class CVTemplate {
   @Prop({ type: [String], default: [] })
   tags: string[];
 
+  @Prop({ type: Boolean, default: false })
+  supportsPhoto: boolean;
+
   @Prop()
   thumbnailKey?: string;
 

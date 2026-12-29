@@ -1,6 +1,6 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { Expose, Transform, Type } from 'class-transformer';
-import { ArrayNotEmpty, IsString, IsNotEmpty, IsArray, IsOptional, ValidateNested } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsBoolean, IsNotEmpty, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Types } from 'mongoose';
 
 export class CvTemplateRequestDto {
@@ -23,6 +23,11 @@ export class CvTemplateRequestDto {
   @IsArray()
   @IsString({ each: true })
   tags: string[];
+
+  @Expose()
+  @IsOptional()
+  @IsBoolean()
+  supportsPhoto?: boolean;
 }
 
 export class BatchCvTemplateRequestDto {
@@ -61,6 +66,10 @@ export class CvTemplateResponseDto {
   @IsArray()
   @IsString({ each: true })
   tags: string[];
+
+  @Expose()
+  @Transform(({ obj }) => Boolean(obj.supportsPhoto))
+  supportsPhoto: boolean;
 
   @Expose()
   @IsOptional()

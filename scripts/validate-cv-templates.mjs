@@ -336,6 +336,97 @@ const partialContactData = {
   customSections: [],
 };
 
+const multiEntryBulletsData = {
+  personalDetails: {
+    jobTitle: 'Backend & Systems Engineer',
+    firstName: 'Vu Le',
+    lastName: 'Hoang',
+    email: 'hoang@example.com',
+    phoneNumber: '+84 912 345 678',
+  },
+  professionalSummary: {
+    summary: '',
+  },
+  education: [
+    {
+      school: 'Ho Chi Minh City University of Technology',
+      degree: 'B.Eng. Computer Science',
+      startDate: '2021-09',
+      endDate: '2025-06',
+      address: 'Ho Chi Minh City',
+      description: '',
+    },
+  ],
+  workExperience: [
+    {
+      jobTitle: 'Backend Engineering Intern',
+      employer: 'CloudScale Systems',
+      startDate: '2024-06',
+      endDate: null,
+      address: 'Ho Chi Minh City',
+      description:
+        '- Built idempotent ingestion workers processing 50k events/min\n- Reduced PostgreSQL query p95 latency by 38%\n- Automated OpenAPI contract checks in CI',
+    },
+  ],
+  socialLinks: [
+    {
+      label: 'GitHub',
+      link: 'https://github.com/vulehoang',
+    },
+  ],
+  skills: [
+    { skill: 'Languages', description: 'TypeScript, Go, Python, SQL' },
+    { skill: 'Backend', description: 'NestJS, Express, gRPC, GraphQL' },
+    { skill: 'Databases', description: 'MongoDB, PostgreSQL, Redis' },
+    { skill: 'Infrastructure', description: 'Docker, Kubernetes, AWS S3' },
+  ],
+  projects: [
+    {
+      projectName: 'Distributed Job Scheduler',
+      builtAt: 'Personal Project',
+      startDate: '2024-01',
+      endDate: '2024-05',
+      description:
+        '- Implemented Raft-inspired leader election and lease renewal\n- Added Prometheus metrics and retry backoff queues',
+    },
+    {
+      projectName: 'Personal CV Builder',
+      builtAt: 'Open Source',
+      startDate: '2024-08',
+      endDate: null,
+      description:
+        '- Built browser-side Typst compilation pipeline\n- Designed S3 presigned media lifecycle',
+    },
+    {
+      projectName: 'Realtime Log Tailer',
+      builtAt: 'Hackathon',
+      startDate: '2023-10',
+      endDate: '2023-12',
+      description:
+        '- Streamed container stdout via WebSockets with backpressure control\n- Indexed structured JSON logs in memory',
+    },
+    {
+      projectName: 'Campus Course Planner',
+      builtAt: 'University Lab',
+      startDate: '2023-02',
+      endDate: '2023-06',
+      description:
+        '- Solved prerequisite graph constraints with topological sorting\n- Served 1,200+ active students during registration',
+    },
+  ],
+  customSections: [
+    {
+      sectionTitle: 'Academic Awards',
+      sectionContent:
+        '- First Prize, National Collegiate Programming Contest (2024)\n- Dean Merit Scholarship for 4 consecutive semesters',
+    },
+    {
+      sectionTitle: 'Languages',
+      sectionContent: 'English: IELTS 8.0\nVietnamese: Native',
+    },
+  ],
+};
+
 const fixtures = [
   ['full', fullData],
   ['minimal', minimalData],
@@ -354,6 +445,7 @@ const fixtures = [
       },
     },
   ],
+  ['multiEntryBullets', multiEntryBulletsData],
 ];
 
 await init();
@@ -400,17 +492,28 @@ for (const name of templateFiles) {
       failed = true;
       console.error(`${name}: template content drifted or contains CR in ${jsonPath}`);
     }
+    const expectsPhoto = source.includes('hasPhoto');
+    if (
+      typeof jsonPayload.supportsPhoto !== 'boolean' ||
+      jsonPayload.supportsPhoto !== expectsPhoto
+    ) {
+      failed = true;
+      console.error(
+        `${name}: supportsPhoto (${jsonPayload.supportsPhoto}) does not match template hasPhoto (${expectsPhoto}) in ${jsonPath}`,
+      );
+    }
     const jsonlMatch = jsonlRecords.find(
       (record) => record.name === jsonPayload.name,
     );
     if (
       !jsonlMatch ||
       jsonlMatch.template.includes('\r') ||
-      jsonlMatch.template !== normalizedSource
+      jsonlMatch.template !== normalizedSource ||
+      jsonlMatch.supportsPhoto !== jsonPayload.supportsPhoto
     ) {
       failed = true;
       console.error(
-        `${name}: template content drifted or contains CR in ${jsonlPath} for "${jsonPayload.name}"`,
+        `${name}: template content or supportsPhoto drifted or contains CR in ${jsonlPath} for "${jsonPayload.name}"`,
       );
     }
   }
